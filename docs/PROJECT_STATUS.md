@@ -1,6 +1,6 @@
 # Project Status — Nonce Keyboard byLAEV
 
-**Last updated:** 2026-12-05  
+**Last updated:** 2026-12-05 (after PR #6 merge and post-merge CI run #44)  
 **Current phase:** Phase 1 — Independent keyboard  
 **Specification:** Stage 0 approved by LAEV  
 **MetaMask:** Deferred to Phase 2 after Phase 1 acceptance.
@@ -8,7 +8,7 @@
 ## Current state
 - Stage 0: Approved — Issue #1; see docs/KEYBOARD_SPEC.md.
 - Stage 1: Minimal repository/build foundation complete — Issue #2 and PR #4.
-- Stage 2: Data model specification and core implementation in progress — Issue #5.
+- Stage 2: Keyboard data model complete and merged — Issue #5 closed; PR #6 merged; post-merge CI run #44 passed.
 - Stage 3: Nonce layout engine not started.
 - Stages 4–5: UI and local configuration not started.
 - Stages 6–8: Android, Linux and Termux/LinDesk implementation/testing not started.
@@ -32,8 +32,11 @@ This status covers only the foundation defined by Stage 1 and Issue #2. It does 
 ## Stage 2 — Keyboard data model
 - [x] Technical model specification in docs/KEYBOARD_DATA_MODEL.md.
 - [x] Platform-neutral key/action/row/layout model added in the Stage 2 branch.
-- [x] Structural validator and automated tests added in the Stage 2 branch.
-**Status:** awaiting CI and review/merge; not yet marked complete.
+- [x] Structural validator and automated tests merged to `main`.
+- [x] Numeric row rejects non-digit keys; digits 0–9 are required exactly once.
+- [x] PR #6 merged as `5c15aadacfd2f51519a1e7960bae67ebe7a6d9b5df63ccc70c9fc45afdac40c4`.
+- [x] PR checks passed and post-merge GitHub Actions run #44 passed both jobs: https://github.com/byLAEV/Nonce-Keyboard/actions/runs/47540244528.
+**Status: Complete.**
 
 ## Progress rules
 A stage is complete only when its deliverable exists and acceptance checks pass. CI proves only the checks executed. Do not claim Android/Linux compatibility before testing. Do not add MetaMask or wallet dependencies to Phase 1.
