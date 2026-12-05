@@ -82,10 +82,34 @@ class KeyboardLayoutValidatorTest {
     @Test fun missingDigitIsRejected() {
         val layout = referenceLayout()
         val row = layout.rows.single { it.kind == RowKind.NUMERIC }
-        val invalid = layout.copy(rows = layout.rows.map {
-            if (it.id == row.id) it.copy(keyIds = it.keyIds.filterNot { id -> id == KeyId("digit.4") }) else it
+        val missingDigitId = KeyId("digit.4")
+        val invalid = layout.copy(
+            keys = layout.keys.filterNot { it.id == missingDigitId },
+            rows = layout.rows.map { current ->
+                if (current.id == row.id) current.copy(keyIds = current.keyIds.filterNot { it == missingDigitId })
+                else current
+            }
+        )
+        assertTrue(KeyboardLayoutValidator.validate(invalid).any {
+            it.code == LayoutErrorCode.MISSING_OR_DUPLICATE_DIGIT
         })
-        assertTrue(KeyboardLayoutValidator.validate(invalid).any { it.code == LayoutErrorCode.MISSING_OR_DUPLICATE_DIGIT })
+    }
+
+    @Test fun digitDefinedOutsideNumericRowIsRejectedAsMisplaced() {
+        val layout = referenceLayout()
+        val numeric = layout.rows.single { it.kind == RowKind.NUMERIC }
+        val additional = layout.rows.single { it.kind == RowKind.ADDITIONAL }
+        val digitId = KeyId("digit.4")
+        val invalid = layout.copy(rows = layout.rows.map { row ->
+            when (row.id) {
+                numeric.id -> row.copy(keyIds = row.keyIds.filterNot { it == digitId })
+                additional.id -> row.copy(keyIds = row.keyIds + digitId)
+                else -> row
+            }
+        })
+        assertTrue(KeyboardLayoutValidator.validate(invalid).any {
+            it.code == LayoutErrorCode.MISPLACED_DIGIT
+        })
     }
 
     @Test fun emptyTextInputIsRejected() {
