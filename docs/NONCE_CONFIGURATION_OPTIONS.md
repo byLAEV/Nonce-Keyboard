@@ -7,7 +7,7 @@
 1. Numeric row: digits 0–9, fixed and isolated.
 2. Additional row: exactly twelve frequent-use symbols, fixed in the initial Phase 1 profile.
 3. Alphabetic row: QWERTY letters including Ñ, eligible for Nonce permutation.
-4. Control row: Space, Backspace, Enter, Shift and mode/symbol controls.
+4. Control row: Backspace, Enter, Shift and mode/symbol controls. Space is a logical control action placed visually in the alphabetic row so it can remain fixed or move among the permitted alphabetic positions.
 
 Additional-row inventory: `? : _ - / ~ = % # + ( )`.
 
@@ -34,7 +34,7 @@ Additional-row inventory: `? : _ - / ~ = % # + ( )`.
 - The engine belongs in platform-neutral `core`.
 - Use Fisher–Yates over the explicit set of alphabetic letter IDs.
 - Never change a key ID, definition, label or action during permutation.
-- Space is identified by its unique `KeyAction.Space`, not by a fixed key ID; its existing ID and action are preserved.
+- Space is identified by its unique `KeyAction.Space`, not by a fixed key ID; its existing ID and action are preserved. Its logical action is a control, but its visual placement is in the alphabetic row.
 - The injected bounded-random source must return a value in `[0, bound)`; the generator rejects out-of-range output.
 - Numeric, additional-symbol and control rows remain unchanged in their key order.
 - Never regenerate per keystroke.
