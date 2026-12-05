@@ -27,11 +27,19 @@ permissions:
 
 jobs:
   documentation:
-    name: Validate project documentation
+    name: Validate documentation and SHA-256 checkout
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
+      - name: Check out repository (SHA-256 capable)
         uses: actions/checkout@v7.0.1
+
+      - name: Verify Git object format
+        shell: bash
+        run: |
+          set -euo pipefail
+          format="$(git rev-parse --show-object-format)"
+          echo "Git object format: ${format}"
+          test "${format}" = "sha256"
 
       - name: Verify required project documents
         shell: bash
@@ -53,19 +61,34 @@ jobs:
     name: Kotlin core tests
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
+      - name: Check out repository (SHA-256 capable)
         uses: actions/checkout@v7.0.1
 
+      - name: Verify Git object format
+        shell: bash
+        run: |
+          set -euo pipefail
+          format="$(git rev-parse --show-object-format)"
+          echo "Git object format: ${format}"
+          test "${format}" = "sha256"
+
       - name: Set up Java
+        if: hashFiles('settings.gradle.kts') != ''
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Set up Gradle
+        if: hashFiles('settings.gradle.kts') != ''
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.10.2
 
-      - name: Run core tests
+      - name: Run Kotlin tests
+        if: hashFiles('settings.gradle.kts') != ''
         run: gradle test
+
+      - name: Report Gradle project not present
+        if: hashFiles('settings.gradle.kts') == ''
+        run: echo "Gradle tests skipped because the Gradle project is not present on this branch."
