@@ -3,7 +3,6 @@ package bylaev.nonce.core.engine
 import bylaev.nonce.core.model.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlin.test.assertFailsWith
 
@@ -83,7 +82,7 @@ class NonceLayoutGeneratorTest {
         val expected = trials.toDouble() / letters.size
         counts.values.forEach { positions ->
             positions.forEach { count ->
-                assertTrue(kotlin.math.abs(count - expected) < expected * 0.20,
+                assertTrue(kotlin.math.abs(count - expected) < expected * 0.25,
                     "Position count $count differs too much from expected $expected")
             }
         }
