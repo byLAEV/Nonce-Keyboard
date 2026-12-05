@@ -53,7 +53,7 @@ enum class LayoutErrorCode {
     DUPLICATE_KEY_PLACEMENT, UNPLACED_KEY, UNKNOWN_KEY_REFERENCE,
     MISSING_REQUIRED_ACTION, DUPLICATE_REQUIRED_ACTION, EMPTY_TEXT_INPUT,
     MISSING_NUMERIC_ROW, DUPLICATE_NUMERIC_ROW, MISSING_OR_DUPLICATE_DIGIT,
-    MISPLACED_DIGIT, MISPLACED_SPACE
+    MISPLACED_DIGIT, INVALID_NUMERIC_ROW_CONTENT, MISPLACED_SPACE
 }
 
 data class LayoutValidationError(val code: LayoutErrorCode, val detail: String)
@@ -115,6 +115,15 @@ object KeyboardLayoutValidator {
         val numericIds = numericRows.flatMap { it.keyIds }.toSet()
         digitKeys.filter { it.id !in numericIds }.forEach {
             add(LayoutErrorCode.MISPLACED_DIGIT, "Digit must be in Numeric row: " + (it.action as KeyAction.TextInput).text)
+        }
+        numericRows.forEach { row ->
+            row.keyIds.forEach { id ->
+                val key = layout.keys.firstOrNull { it.id == id }
+                val text = (key?.action as? KeyAction.TextInput)?.text
+                if (text !in requiredDigits) {
+                    add(LayoutErrorCode.INVALID_NUMERIC_ROW_CONTENT, "Numeric row may contain only digit keys 0–9: " + id.value)
+                }
+            }
         }
 
         val space = layout.keys.singleOrNull { it.action == KeyAction.Space }
