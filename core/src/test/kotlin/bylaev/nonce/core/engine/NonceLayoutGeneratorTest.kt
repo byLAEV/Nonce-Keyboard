@@ -80,6 +80,14 @@ class NonceLayoutGeneratorTest {
         }
     }
 
+    @Test fun nonceLayoutCannotBeUsedAsGenerationSource() {
+        val source = NonceLayoutFixtures.conventional()
+        val nonce = generator().generate(source, NonceGenerationConfig())
+        assertFailsWith<IllegalArgumentException> {
+            generator(13L).generate(nonce, NonceGenerationConfig())
+        }
+    }
+
     @Test fun invalidSourceLayoutIsRejected() {
         assertFailsWith<IllegalArgumentException> {
             generator().generate(NonceLayoutFixtures.duplicatePlacement(), NonceGenerationConfig())
