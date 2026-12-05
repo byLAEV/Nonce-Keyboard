@@ -90,14 +90,17 @@ The workplan is the source of truth for development stages, deliverables and acc
 
 ## GitHub Actions
 
-The repository workflow is defined in `.github/workflows/project-checks.yml`.
+The workflow is defined in `.github/workflows/project-checks.yml` and runs two jobs:
 
-- Documentation checks run on pushes, pull requests and manual workflow runs.
-- Kotlin unit tests run when a root Gradle wrapper (`gradlew`) is added.
-- Until the Gradle wrapper and source code exist, the workflow reports that the build step is not configured yet; documentation checks still run.
+- **Documentation:** checks the required project documents, whitespace and Git SHA-256 object format.
+- **Kotlin core tests:** checks Git SHA-256, sets up Java 17, verifies the committed Gradle 8.10.2 Wrapper and runs `./gradlew test`.
 
-## Project status
+Both jobs run on relevant pushes and pull requests. The workflow can also be started manually. The Gradle build uses the repository's committed Wrapper and does not depend on a globally installed Gradle version.
 
-The repository currently contains the project definition, development workplan and process automation. This does not mean that the Android keyboard, Linux keyboard, Nonce engine or MetaMask integration have already been implemented or security-audited.
+## Repository foundation status
+
+The minimal Kotlin/Gradle foundation was merged into `main` through [PR #4](https://github.com/byLAEV/Nonce-Keyboard/pull/4). The merged foundation includes the platform-neutral `core` module, Gradle 8.10.2 Wrapper and automated documentation/Kotlin checks.
+
+This foundation is not the completed keyboard. The Android IME, Linux application, Nonce layout engine, keyboard UI and security review remain future implementation work. Stage 0 scope and keyboard behavior approval remain prerequisites before implementing those features.
 
 **Designed and directed by LAEV.**
