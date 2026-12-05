@@ -1,0 +1,72 @@
+name: Project Checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "README.md"
+      - "docs/**"
+      - ".github/workflows/**"
+      - "gradle/**"
+      - "**/*.gradle.kts"
+      - "gradlew"
+  pull_request:
+    paths:
+      - "README.md"
+      - "docs/**"
+      - ".github/workflows/**"
+      - "gradle/**"
+      - "**/*.gradle.kts"
+      - "gradlew"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  documentation:
+    name: Validate project documentation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Verify required project documents
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s README.md
+          test -s docs/WORKPLAN.md
+          test -s docs/PROJECT_STATUS.md
+          grep -q "Phase 1" README.md
+          grep -q "Phase 2" README.md
+          grep -q "MetaMask" docs/WORKPLAN.md
+          grep -q "acceptance" docs/WORKPLAN.md
+
+      - name: Check whitespace errors
+        run: git diff --check
+
+  kotlin-tests:
+    name: Kotlin tests (when Gradle project exists)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        if: hashFiles('gradlew') != ''
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Run Gradle tests
+        if: hashFiles('gradlew') != ''
+        shell: bash
+        run: |
+          chmod +x ./gradlew
+          ./gradlew test
+
+      - name: Report build not configured yet
+        if: hashFiles('gradlew') == ''
+        run: echo "Gradle tests skipped: the Gradle wrapper and source project have not been added yet."
