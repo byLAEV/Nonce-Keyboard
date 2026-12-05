@@ -10,6 +10,7 @@ on:
       - "gradle/**"
       - "**/*.gradle.kts"
       - "gradlew"
+      - "gradlew.bat"
       - "core/**"
   pull_request:
     paths:
@@ -19,11 +20,12 @@ on:
       - "gradle/**"
       - "**/*.gradle.kts"
       - "gradlew"
+      - "gradlew.bat"
       - "core/**"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   documentation:
@@ -80,22 +82,54 @@ jobs:
           echo "Git object format: ${format}"
           test "${format}" = "sha256"
 
-      - name: Set up Java
+      - name: Set up Java 17
         if: hashFiles('settings.gradle.kts') != ''
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Gradle
+      - name: Set up pinned Gradle for wrapper bootstrap
         if: hashFiles('settings.gradle.kts') != ''
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.10.2
 
-      - name: Run Kotlin tests
+      - name: Generate or verify Gradle Wrapper
         if: hashFiles('settings.gradle.kts') != ''
-        run: gradle test
+        id: wrapper
+        shell: bash
+        run: |
+          set -euo pipefail
+          changed=false
+          if [[ ! -f gradlew || ! -f gradle/wrapper/gradle-wrapper.properties || ! -f gradle/wrapper/gradle-wrapper.jar ]] || ! grep -q 'gradle-8.10.2-bin.zip' gradle/wrapper/gradle-wrapper.properties; then
+            gradle wrapper --gradle-version 8.10.2 --distribution-type bin
+            chmod +x gradlew
+            changed=true
+          fi
+          grep -q 'gradle-8.10.2-bin.zip' gradle/wrapper/gradle-wrapper.properties
+          echo "changed=${changed}" >> "${GITHUB_OUTPUT}"
+
+      - name: Run Gradle Wrapper version check
+        if: hashFiles('settings.gradle.kts') != ''
+        run: ./gradlew --version
+
+      - name: Run Kotlin tests through Gradle Wrapper
+        if: hashFiles('settings.gradle.kts') != ''
+        run: ./gradlew test
+
+      - name: Persist generated Gradle Wrapper on branch push
+        if: steps.wrapper.outputs.changed == 'true' && github.event_name == 'push' && github.ref != 'refs/heads/main'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gradlew gradlew.bat gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties
+          if ! git diff --cached --quiet; then
+            git commit -m "build: add Gradle 8.10.2 wrapper"
+            git push
+          fi
 
       - name: Report Gradle project not present
         if: hashFiles('settings.gradle.kts') == ''
