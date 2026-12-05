@@ -8,10 +8,12 @@ enum class SpacePolicy {
 
 /**
  * Platform-neutral Phase 1 generation settings.
- * UI/platform code should map user preferences to this value object.
+ * UI/platform code maps preferences to this value object and enforces
+ * lifecycle/manual-regeneration policy before invoking the generator.
  */
 data class NonceGenerationConfig(
     val enabled: Boolean = true,
     val spacePolicy: SpacePolicy = SpacePolicy.FIXED,
+    /** UI/platform policy flag; the core generator does not enforce it. */
     val allowManualRegeneration: Boolean = true,
 )
