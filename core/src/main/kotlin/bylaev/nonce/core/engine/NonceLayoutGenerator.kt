@@ -46,9 +46,8 @@ class NonceLayoutGenerator(
         val definitions = conventionalLayout.keys.associateBy { it.id }
         val letters = alphabeticRow.keyIds.filter { it != spaceId }
         require(letters.isNotEmpty() && letters.all { id ->
-            id.value.startsWith("letter.") &&
-                (definitions[id]?.action as? KeyAction.TextInput)?.text?.codePointCount(0,
-                    (definitions[id]?.action as KeyAction.TextInput).text.length) == 1
+            val text = (definitions[id]?.action as? KeyAction.TextInput)?.text
+            id.value.startsWith("letter.") && text != null && text.codePointCount(0, text.length) == 1
         }) { "Alphabetic row may contain only letter keys and Space" }
 
         val shuffled = letters.toMutableList()
