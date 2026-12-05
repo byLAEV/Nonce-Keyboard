@@ -41,6 +41,9 @@ class NonceLayoutGenerator(
         config: NonceGenerationConfig
     ): KeyboardLayout {
         if (!config.enabled) return conventionalLayout
+        require(conventionalLayout.mode == LayoutMode.NORMAL) {
+            "Cannot generate Nonce layout from a source that is already in Nonce mode"
+        }
         require(KeyboardLayoutValidator.isValid(conventionalLayout)) {
             "Cannot generate Nonce layout from an invalid source layout"
         }
