@@ -28,7 +28,11 @@ Deliverables: docs/KEYBOARD_DATA_MODEL.md, platform-neutral Kotlin model and aut
 Acceptance verified in the merged implementation: stable ID/action independent of placement; unique key/row IDs and placements; valid references; Space, Backspace and Enter exactly once; Numeric row contains digits 0–9 exactly once and rejects non-digit keys; Space is in an Alphabetic row; platform-neutral model; automated valid/invalid layout tests. CI evidence: PR #6 and post-merge run #44.
 
 ## Stage 3 — Nonce layout engine
-Define eligible keys, allowed positions, generation trigger and session lifecycle. Implement conventional reference layout, secure local random selection, letter reordering, approved combinations, Space rotation in allowed alphabetic positions, deterministic test vectors, validation-before-display and session stability.
+**Status: Implementation in progress on `stage-3/nonce-layout-engine`; not merged.**
+
+Initial Phase 1 policy: numeric row (0–9) fixed; additional row contains the twelve frequent-use symbols `? : _ - / ~ = % # + ( )` and remains fixed; only alphabetic letter keys are shuffled; Space has an independent fixed/movable-within-alphabetic-row policy; generation occurs on entering Nonce or explicit manual regeneration; layout remains stable during the active input session.
+
+Implemented in the Stage 3 branch: conventional and Nonce reference fixtures; invalid fixtures; platform-neutral generation configuration; injectable bounded-random interface; JVM `SecureRandom` production source; constrained Fisher–Yates letter permutation; validation before returning a generated layout; seeded test-only random source; integrity and statistical tests. Remaining gate: run CI, fix failures, review implementation and record verified results.
 
 ## Stage 4 — Minimal keyboard UI
 Render numeric, additional, alphabetic and control rows. Bind UI elements to logical IDs and share components across normal/Nonce modes.
