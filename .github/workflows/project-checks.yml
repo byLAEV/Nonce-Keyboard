@@ -2,7 +2,7 @@ name: Project Checks
 
 on:
   push:
-    branches: [main, "stage-1/**"]
+    branches: [main, "stage-1/**", "stage-3/**"]
     paths:
       - "README.md"
       - "docs/**"
