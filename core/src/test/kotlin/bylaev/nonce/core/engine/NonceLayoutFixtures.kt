@@ -4,12 +4,15 @@ import bylaev.nonce.core.model.*
 
 /** Reference layouts for Stage 3 tests. These are fixtures, not the production generator. */
 object NonceLayoutFixtures {
+    val frequentSymbols = listOf("?", ":", "_", "-", "/", "~", "=", "%", "#", "+", "(", ")")
+
     private fun textKey(id: String, text: String) =
         KeyDefinition(KeyId(id), text, KeyAction.TextInput(text))
 
     fun conventional(): KeyboardLayout {
         val letters = "qwertyuiopasdfghjklñzxcvbnm".map { textKey("letter.$it", it.toString()) }
         val digits = ('0'..'9').map { textKey("digit.$it", it.toString()) }
+        val symbols = frequentSymbols.map { symbol -> textKey("symbol." + symbol.codePointAt(0).toString(16), symbol) }
         val space = KeyDefinition(KeyId("control.space"), "Space", KeyAction.Space)
         val backspace = KeyDefinition(KeyId("control.backspace"), "Backspace", KeyAction.Backspace)
         val enter = KeyDefinition(KeyId("control.enter"), "Enter", KeyAction.Enter)
@@ -18,14 +21,14 @@ object NonceLayoutFixtures {
             KeyDefinition(KeyId("control.mode"), "Mode", KeyAction.SwitchMode),
             KeyDefinition(KeyId("control.symbols"), "Symbols", KeyAction.SwitchSymbols)
         )
-        val keys = letters + digits + listOf(space, backspace, enter) + extras
+        val keys = letters + digits + symbols + listOf(space, backspace, enter) + extras
         val alphabetic = (letters.take(10) + space + letters.drop(10)).map { it.id }
         return KeyboardLayout(
             id = "fixture.conventional", schemaVersion = 1, mode = LayoutMode.NORMAL,
             keys = keys,
             rows = listOf(
                 KeyboardRow(RowId("row.numeric"), RowKind.NUMERIC, digits.map { it.id }),
-                KeyboardRow(RowId("row.additional"), RowKind.ADDITIONAL, extras.map { it.id }),
+                KeyboardRow(RowId("row.additional-symbols"), RowKind.ADDITIONAL, symbols.map { it.id }),
                 KeyboardRow(RowId("row.alphabetic"), RowKind.ALPHABETIC, alphabetic),
                 KeyboardRow(RowId("row.control"), RowKind.CONTROL, listOf(backspace.id, enter.id))
             )
