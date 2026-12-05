@@ -29,10 +29,11 @@ jobs:
   documentation:
     name: Validate project documentation
     runs-on: ubuntu-latest
+    env:
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: init.defaultObjectFormat
+      GIT_CONFIG_VALUE_0: sha256
     steps:
-      - name: Configure Git object format
-        run: git config --global init.defaultObjectFormat sha256
-
       - name: Check out repository
         uses: actions/checkout@v4
         with:
@@ -57,10 +58,11 @@ jobs:
   kotlin-tests:
     name: Kotlin core tests
     runs-on: ubuntu-latest
+    env:
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: init.defaultObjectFormat
+      GIT_CONFIG_VALUE_0: sha256
     steps:
-      - name: Configure Git object format
-        run: git config --global init.defaultObjectFormat sha256
-
       - name: Check out repository
         uses: actions/checkout@v4
         with:
