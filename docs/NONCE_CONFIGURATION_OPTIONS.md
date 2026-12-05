@@ -1,0 +1,49 @@
+# Nonce generation configuration — Stage 3
+
+**Status:** Phase 1 baseline decisions recorded and implemented in the Stage 3 core branch; verification pending.
+
+## Keyboard structure
+
+1. Numeric row: digits 0–9, fixed and isolated.
+2. Additional row: exactly twelve frequent-use symbols, fixed in the initial Phase 1 profile.
+3. Alphabetic row: QWERTY letters including Ñ, eligible for Nonce permutation.
+4. Control row: Space, Backspace, Enter, Shift and mode/symbol controls.
+
+Additional-row inventory: `? : _ - / ~ = % # + ( )`.
+
+## Phase 1 generation policy
+
+| Dimension | Policy |
+|---|---|
+| Nonce activation | Local on/off |
+| Generation trigger | Entering Nonce; manual regeneration is allowed |
+| Session lifetime | Stable during the active input session |
+| Letter shuffle | Enabled within the alphabetic row |
+| Space | Independently configurable: fixed or movable within the alphabetic row |
+| Additional symbol row | Fixed; excluded from letter permutations |
+| Numeric row | Fixed; digits 0–9 remain isolated |
+| Production randomness | JVM SecureRandom provider |
+| Test randomness | Injected deterministic seeded source only |
+| Validation | Validate source and generated layout |
+| Failure behavior | Reject invalid generation; caller retains conventional/last-valid layout |
+| Reset | Explicit return to conventional layout |
+| Typed text | Never stored or logged by the engine |
+
+## Implementation constraints
+
+- The engine belongs in platform-neutral `core`.
+- Use Fisher–Yates over the explicit set of alphabetic letter IDs.
+- Never change a key ID, definition, label or action during permutation.
+- Space retains `KeyAction.Space`; it can only occupy an allowed alphabetic-row position.
+- Numeric, additional-symbol and control rows remain unchanged in their key order.
+- Never regenerate per keystroke.
+- UI/platform code owns input-session lifecycle and decides when a generation call is allowed.
+- Production entropy must come from a cryptographic provider; deterministic randomness is test-only.
+
+## Statistical and integrity verification
+
+Tests check key/action preservation, row isolation, Space placement, deterministic reproducibility, source-layout rejection, generated-layout validation and approximate position frequencies over repeatable trials. Frequency tests can expose gross bias or implementation defects; they are not proof of cryptographic unpredictability or resistance to keylogging.
+
+## Deferred
+
+Symbol shuffling, numeric shuffling, cross-row mixing, timed automatic regeneration, user-defined arbitrary key zones, and user-facing movement-intensity profiles remain out of the Phase 1 baseline.
