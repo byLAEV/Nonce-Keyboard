@@ -3,11 +3,11 @@
 **Last updated:** 2026-12-04  
 **Current phase:** Phase 1 — Independent keyboard  
 **MetaMask integration:** Deferred to Phase 2  
-**Implementation status:** Workplan and repository checks are being established; implementation stages are not yet marked complete.
+**Implementation status:** Stage 0 has started; the keyboard code has not yet been implemented.
 
 ## Current priorities
 
-1. Confirm the conventional layout and Nonce rules.
+1. Complete and approve the keyboard layout and Nonce rules (Stage 0).
 2. Set up the Kotlin/Gradle project skeleton.
 3. Define the shared key and layout models.
 4. Implement and test the Nonce layout engine.
@@ -22,7 +22,7 @@
 
 | Stage | Name | Status |
 |---|---|---|
-| 0 | Confirm scope and rules | Planned |
+| 0 | Confirm scope and rules | In progress — [Issue #1](https://github.com/byLAEV/Nonce-Keyboard/issues/1) |
 | 1 | Repository and build foundation | Planned |
 | 2 | Keyboard data model | Planned |
 | 3 | Nonce layout engine | Planned |
