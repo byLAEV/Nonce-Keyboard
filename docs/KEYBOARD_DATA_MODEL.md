@@ -52,6 +52,7 @@ Validation returns stable error codes and never silently repairs malformed layou
 | Missing/duplicate Space, Backspace or Enter | Invalid |
 | Space in Numeric/Additional row | Invalid |
 | Missing/duplicate/misplaced digit | Invalid |
+| Non-digit key in Numeric row | Invalid |
 | Empty TextInput payload | Invalid |
 | Schema version below 1 | Invalid |
 
