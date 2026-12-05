@@ -30,7 +30,7 @@ object NonceLayoutFixtures {
                 KeyboardRow(RowId("row.numeric"), RowKind.NUMERIC, digits.map { it.id }),
                 KeyboardRow(RowId("row.additional-symbols"), RowKind.ADDITIONAL, symbols.map { it.id }),
                 KeyboardRow(RowId("row.alphabetic"), RowKind.ALPHABETIC, alphabetic),
-                KeyboardRow(RowId("row.control"), RowKind.CONTROL, listOf(backspace.id, enter.id))
+                KeyboardRow(RowId("row.control"), RowKind.CONTROL, listOf(backspace.id, enter.id) + extras.map { it.id })
             )
         )
     }
@@ -108,7 +108,12 @@ object NonceLayoutFixtures {
 
     fun missingEnter(): KeyboardLayout {
         val layout = conventional()
-        return layout.copy(keys = layout.keys.filterNot { it.action == KeyAction.Enter })
+        return layout.copy(
+            keys = layout.keys.filterNot { it.action == KeyAction.Enter },
+            rows = layout.rows.map { row ->
+                if (row.kind == RowKind.CONTROL) row.copy(keyIds = row.keyIds.filterNot { it == KeyId("control.enter") }) else row
+            }
+        )
     }
 
     fun duplicateSpaceAction(): KeyboardLayout {
