@@ -1,7 +1,6 @@
 package bylaev.nonce.core.engine
 
 import bylaev.nonce.core.model.KeyAction
-import bylaev.nonce.core.model.KeyId
 import bylaev.nonce.core.model.KeyboardLayout
 import bylaev.nonce.core.model.LayoutMode
 import bylaev.nonce.core.model.RowKind
@@ -27,6 +26,16 @@ class SecureBoundedRandom(
 class NonceLayoutGenerator(
     private val random: BoundedRandom
 ) {
+    /** Enforce the BoundedRandom contract at the generator boundary. */
+    private fun draw(bound: Int): Int {
+        require(bound > 0) { "bound must be positive" }
+        val value = random.nextInt(bound)
+        require(value in 0 until bound) {
+            "BoundedRandom returned $value outside [0, $bound)"
+        }
+        return value
+    }
+
     fun generate(
         conventionalLayout: KeyboardLayout,
         config: NonceGenerationConfig
@@ -39,7 +48,10 @@ class NonceLayoutGenerator(
         val alphabeticRows = conventionalLayout.rows.filter { it.kind == RowKind.ALPHABETIC }
         require(alphabeticRows.size == 1) { "Exactly one Alphabetic row is required" }
         val alphabeticRow = alphabeticRows.single()
-        val spaceId = KeyId("control.space")
+
+        val spaceKeys = conventionalLayout.keys.filter { it.action == KeyAction.Space }
+        require(spaceKeys.size == 1) { "Exactly one Space action is required" }
+        val spaceId = spaceKeys.single().id
         require(alphabeticRow.keyIds.count { it == spaceId } == 1) {
             "Alphabetic row must contain exactly one Space key"
         }
@@ -53,7 +65,7 @@ class NonceLayoutGenerator(
 
         val shuffled = letters.toMutableList()
         for (index in shuffled.lastIndex downTo 1) {
-            val other = random.nextInt(index + 1)
+            val other = draw(index + 1)
             val value = shuffled[index]
             shuffled[index] = shuffled[other]
             shuffled[other] = value
@@ -61,7 +73,7 @@ class NonceLayoutGenerator(
 
         val spacePosition = when (config.spacePolicy) {
             SpacePolicy.FIXED -> alphabeticRow.keyIds.indexOf(spaceId)
-            SpacePolicy.MOVABLE_WITHIN_ALPHABETIC_ROW -> random.nextInt(alphabeticRow.keyIds.size)
+            SpacePolicy.MOVABLE_WITHIN_ALPHABETIC_ROW -> draw(alphabeticRow.keyIds.size)
         }
         val reordered = shuffled.toMutableList().apply { add(spacePosition, spaceId) }
 
