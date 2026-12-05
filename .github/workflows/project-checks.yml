@@ -29,6 +29,10 @@ jobs:
   documentation:
     name: Validate documentation and SHA-256 checkout
     runs-on: ubuntu-latest
+    env:
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: init.defaultObjectFormat
+      GIT_CONFIG_VALUE_0: sha256
     steps:
       - name: Check out repository (SHA-256 capable)
         uses: actions/checkout@v7.0.1
@@ -60,6 +64,10 @@ jobs:
   kotlin-tests:
     name: Kotlin core tests
     runs-on: ubuntu-latest
+    env:
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: init.defaultObjectFormat
+      GIT_CONFIG_VALUE_0: sha256
     steps:
       - name: Check out repository (SHA-256 capable)
         uses: actions/checkout@v7.0.1
