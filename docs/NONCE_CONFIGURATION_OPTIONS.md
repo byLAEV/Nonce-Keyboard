@@ -1,6 +1,6 @@
 # Nonce generation configuration — Stage 3
 
-**Status:** Phase 1 baseline decisions recorded and implemented in the Stage 3 core branch; verification pending.
+**Status:** Phase 1 baseline decisions implemented in the Stage 3 branch; CI passed before corrective commits. Reverification of the latest commits is pending.
 
 ## Keyboard structure
 
@@ -16,7 +16,7 @@ Additional-row inventory: `? : _ - / ~ = % # + ( )`.
 | Dimension | Policy |
 |---|---|
 | Nonce activation | Local on/off |
-| Generation trigger | Entering Nonce; manual regeneration is allowed |
+| Generation trigger | Entering Nonce; manual regeneration may be permitted by platform/UI configuration |
 | Session lifetime | Stable during the active input session |
 | Letter shuffle | Enabled within the alphabetic row |
 | Space | Independently configurable: fixed or movable within the alphabetic row |
@@ -34,10 +34,12 @@ Additional-row inventory: `? : _ - / ~ = % # + ( )`.
 - The engine belongs in platform-neutral `core`.
 - Use Fisher–Yates over the explicit set of alphabetic letter IDs.
 - Never change a key ID, definition, label or action during permutation.
-- Space retains `KeyAction.Space`; it can only occupy an allowed alphabetic-row position.
+- Space is identified by its unique `KeyAction.Space`, not by a fixed key ID; its existing ID and action are preserved.
+- The injected bounded-random source must return a value in `[0, bound)`; the generator rejects out-of-range output.
 - Numeric, additional-symbol and control rows remain unchanged in their key order.
 - Never regenerate per keystroke.
 - UI/platform code owns input-session lifecycle and decides when a generation call is allowed.
+- `allowManualRegeneration` records UI/platform policy; the core generator does not enforce it. The caller must check it before exposing a manual regenerate action.
 - Production entropy must come from a cryptographic provider; deterministic randomness is test-only.
 
 ## Statistical and integrity verification
