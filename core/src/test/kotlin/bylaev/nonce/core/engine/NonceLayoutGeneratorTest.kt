@@ -19,8 +19,9 @@ class NonceLayoutGeneratorTest {
         val result = generator().generate(source, NonceGenerationConfig(spacePolicy = SpacePolicy.FIXED))
         val sourceRow = source.rows.single { it.kind == RowKind.ALPHABETIC }
         val resultRow = result.rows.single { it.kind == RowKind.ALPHABETIC }
-        assertEquals(sourceRow.keyIds.indexOf(KeyId("control.space")), resultRow.keyIds.indexOf(KeyId("control.space")))
-        assertEquals(KeyAction.Space, result.keys.single { it.id == KeyId("control.space") }.action)
+        val spaceId = source.keys.single { it.action == KeyAction.Space }.id
+        assertEquals(sourceRow.keyIds.indexOf(spaceId), resultRow.keyIds.indexOf(spaceId))
+        assertEquals(KeyAction.Space, result.keys.single { it.id == spaceId }.action)
         assertTrue(KeyboardLayoutValidator.isValid(result))
     }
 
@@ -30,9 +31,34 @@ class NonceLayoutGeneratorTest {
             spacePolicy = SpacePolicy.MOVABLE_WITHIN_ALPHABETIC_ROW
         ))
         val row = result.rows.single { it.kind == RowKind.ALPHABETIC }
-        assertTrue(KeyId("control.space") in row.keyIds)
-        assertEquals(KeyAction.Space, result.keys.single { it.id == KeyId("control.space") }.action)
+        val spaceId = source.keys.single { it.action == KeyAction.Space }.id
+        assertTrue(spaceId in row.keyIds)
+        assertEquals(KeyAction.Space, result.keys.single { it.id == spaceId }.action)
         assertTrue(KeyboardLayoutValidator.isValid(result))
+    }
+
+    @Test fun generatorDoesNotRequireConventionalSpaceId() {
+        val source = NonceLayoutFixtures.conventional()
+        val oldId = source.keys.single { it.action == KeyAction.Space }.id
+        val newId = KeyId("layout.space-key")
+        val renamed = source.copy(
+            keys = source.keys.map { if (it.id == oldId) it.copy(id = newId) else it },
+            rows = source.rows.map { row -> row.copy(keyIds = row.keyIds.map { if (it == oldId) newId else it }) }
+        )
+        val result = generator(91L).generate(renamed, NonceGenerationConfig(
+            spacePolicy = SpacePolicy.MOVABLE_WITHIN_ALPHABETIC_ROW
+        ))
+        assertEquals(KeyAction.Space, result.keys.single { it.id == newId }.action)
+        assertTrue(newId in result.rows.single { it.kind == RowKind.ALPHABETIC }.keyIds)
+    }
+
+    @Test fun outOfRangeRandomSourceIsRejected() {
+        val invalidRandom = BoundedRandom { bound -> bound }
+        assertFailsWith<IllegalArgumentException> {
+            NonceLayoutGenerator(invalidRandom).generate(
+                NonceLayoutFixtures.conventional(), NonceGenerationConfig()
+            )
+        }
     }
 
     @Test fun generatedLayoutPreservesAllKeyDefinitionsAndActions() {
@@ -69,7 +95,7 @@ class NonceLayoutGeneratorTest {
     @Test fun generatedLetterPositionsAreStatisticallyBalanced() {
         val source = NonceLayoutFixtures.conventional()
         val letters = source.rows.single { it.kind == RowKind.ALPHABETIC }.keyIds
-            .filterNot { it == KeyId("control.space") }
+            .filterNot { it == source.keys.single { key -> key.action == KeyAction.Space }.id }
         val counts = letters.associateWith { IntArray(letters.size) }
         val trials = 6000
         repeat(trials) { seed ->
@@ -77,7 +103,9 @@ class NonceLayoutGeneratorTest {
                 source, NonceGenerationConfig(spacePolicy = SpacePolicy.FIXED)
             )
             val row = result.rows.single { it.kind == RowKind.ALPHABETIC }
-            letters.forEach { key -> counts.getValue(key)[row.keyIds.filterNot { it == KeyId("control.space") }.indexOf(key)]++ }
+            letters.forEach { key ->
+                counts.getValue(key)[row.keyIds.filterNot { it == source.keys.single { k -> k.action == KeyAction.Space }.id }.indexOf(key)]++
+            }
         }
         val expected = trials.toDouble() / letters.size
         counts.values.forEach { positions ->
@@ -90,6 +118,7 @@ class NonceLayoutGeneratorTest {
 
     @Test fun movableSpaceVisitsEveryAlphabeticPosition() {
         val source = NonceLayoutFixtures.conventional()
+        val spaceId = source.keys.single { it.action == KeyAction.Space }.id
         val rowSize = source.rows.single { it.kind == RowKind.ALPHABETIC }.keyIds.size
         val counts = IntArray(rowSize)
         repeat(6000) { seed ->
@@ -97,7 +126,7 @@ class NonceLayoutGeneratorTest {
                 source, NonceGenerationConfig(spacePolicy = SpacePolicy.MOVABLE_WITHIN_ALPHABETIC_ROW)
             )
             val row = result.rows.single { it.kind == RowKind.ALPHABETIC }
-            counts[row.keyIds.indexOf(KeyId("control.space"))]++
+            counts[row.keyIds.indexOf(spaceId)]++
         }
         val expected = 6000.0 / rowSize
         counts.forEach { count ->
