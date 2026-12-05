@@ -19,11 +19,13 @@ Tasks: independent repository; Kotlin/Gradle structure; platform-neutral core; J
 **Verified completion:** root Gradle Kotlin DSL, core module, Java 17 test setup, Gradle 8.10.2 Wrapper and CI merged through PR #4. Synchronized merge workflow passed in Actions run #37: https://github.com/byLAEV/Nonce-Keyboard/actions/runs/47467628452
 
 ## Stage 2 — Keyboard data model
+**Status: Complete and merged.** Implemented through PR #6 and merged to `main` as commit `5c15aadacfd2f51519a1e7960bae67ebe7a6d9b5df63ccc70c9fc45afdac40c4`. Both PR checks and the post-merge workflow #44 passed: https://github.com/byLAEV/Nonce-Keyboard/actions/runs/47540244528
+
 Tasks: stable key IDs; labels and logical actions; character variants/modifiers; row identity/kind/ordered placement; versioned layouts; validation invariants; normal and Nonce examples; implement shared core model and unit tests.
 
 Deliverables: docs/KEYBOARD_DATA_MODEL.md, platform-neutral Kotlin model and automated tests.
 
-Acceptance: moving a key does not change its ID/action; every key appears exactly once; IDs and references are valid; Space, Backspace and Enter exist exactly once; numeric row contains digits 0–9 exactly once; Space is in an alphabetic row; no platform UI dependencies; valid normal/Nonce examples pass and malformed layouts fail.
+Acceptance verified in the merged implementation: stable ID/action independent of placement; unique key/row IDs and placements; valid references; Space, Backspace and Enter exactly once; Numeric row contains digits 0–9 exactly once and rejects non-digit keys; Space is in an Alphabetic row; platform-neutral model; automated valid/invalid layout tests. CI evidence: PR #6 and post-merge run #44.
 
 ## Stage 3 — Nonce layout engine
 Define eligible keys, allowed positions, generation trigger and session lifecycle. Implement conventional reference layout, secure local random selection, letter reordering, approved combinations, Space rotation in allowed alphabetic positions, deterministic test vectors, validation-before-display and session stability.
