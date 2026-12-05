@@ -1,6 +1,6 @@
 # Nonce generation configuration — Stage 3
 
-**Status:** Phase 1 baseline decisions implemented in the Stage 3 branch; CI passed before corrective commits. Reverification of the latest commits is pending.
+**Status:** Phase 1 baseline decisions implemented in the Stage 3 branch; Latest corrective commit verified by GitHub Actions run #63; Kotlin core tests and documentation/SHA-256 checks passed. Technical review approval remains pending.
 
 ## Keyboard structure
 
