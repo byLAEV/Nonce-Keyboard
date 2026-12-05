@@ -38,7 +38,7 @@ A valid Phase 1 layout contains digits 0–9 in one Numeric row, a separate Addi
 Normal uses conventional QWERTY ordering. Nonce may change ordered KeyId references while reusing the same logical definitions. The validator checks structure and invariants; Stage 3 determines permitted permutations and cryptographic randomness.
 
 ## 6. Validation
-Validation returns stable error codes and never silently repairs malformed layouts. It detects blank IDs, unsupported schema versions, duplicate IDs, duplicate placements, unplaced keys, unknown references, missing/duplicate required actions, empty text input, missing/duplicate/misplaced digits, missing Space and Space outside an Alphabetic row. Invalid layouts must not be rendered as valid keyboards.
+Validation returns stable error codes and never silently repairs malformed layouts. It detects blank IDs, unsupported schema versions, duplicate IDs, duplicate placements, unplaced keys, unknown references, missing/duplicate required actions, empty text input, missing/duplicate/misplaced digits and non-digit keys in the Numeric row, missing Space and Space outside an Alphabetic row. Invalid layouts must not be rendered as valid keyboards.
 
 ## 7. Acceptance matrix
 | Case | Expected |
