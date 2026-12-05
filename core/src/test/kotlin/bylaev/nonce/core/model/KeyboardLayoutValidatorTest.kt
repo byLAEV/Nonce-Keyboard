@@ -95,6 +95,23 @@ class KeyboardLayoutValidatorTest {
         })
     }
 
+    @Test fun nonDigitKeyInNumericRowIsRejected() {
+        val layout = referenceLayout()
+        val numeric = layout.rows.single { it.kind == RowKind.NUMERIC }
+        val letterId = KeyId("letter.q")
+        val alphabetic = layout.rows.single { it.kind == RowKind.ALPHABETIC }
+        val invalid = layout.copy(rows = layout.rows.map { row ->
+            when (row.id) {
+                numeric.id -> row.copy(keyIds = row.keyIds + letterId)
+                alphabetic.id -> row.copy(keyIds = row.keyIds.filterNot { it == letterId })
+                else -> row
+            }
+        })
+        assertTrue(KeyboardLayoutValidator.validate(invalid).any {
+            it.code == LayoutErrorCode.INVALID_NUMERIC_ROW_CONTENT
+        })
+    }
+
     @Test fun digitDefinedOutsideNumericRowIsRejectedAsMisplaced() {
         val layout = referenceLayout()
         val numeric = layout.rows.single { it.kind == RowKind.NUMERIC }
