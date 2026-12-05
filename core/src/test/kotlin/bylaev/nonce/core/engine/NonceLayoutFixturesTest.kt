@@ -10,6 +10,15 @@ class NonceLayoutFixturesTest {
         assertTrue(KeyboardLayoutValidator.isValid(NonceLayoutFixtures.conventional()))
     }
 
+    @Test fun additionalRowContainsExactlyTheTwelveAgreedSymbols() {
+        val layout = NonceLayoutFixtures.conventional()
+        val row = layout.rows.single { it.kind == RowKind.ADDITIONAL }
+        val symbols = row.keyIds.map { id ->
+            (layout.keys.single { it.id == id }.action as KeyAction.TextInput).text
+        }
+        assertEquals(NonceLayoutFixtures.frequentSymbols, symbols)
+    }
+
     @Test fun reorderedLettersFixtureIsValidAndPreservesActions() {
         val normal = NonceLayoutFixtures.conventional()
         val nonce = NonceLayoutFixtures.nonceLettersReordered()
