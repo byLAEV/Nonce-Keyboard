@@ -14,5 +14,4 @@ data class NonceGenerationConfig(
     val enabled: Boolean = true,
     val spacePolicy: SpacePolicy = SpacePolicy.FIXED,
     val allowManualRegeneration: Boolean = true,
-    val stableForInputSession: Boolean = true
 )
