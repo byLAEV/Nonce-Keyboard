@@ -2,7 +2,7 @@ name: Project Checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, "stage-1/**"]
     paths:
       - "README.md"
       - "docs/**"
@@ -10,6 +10,7 @@ on:
       - "gradle/**"
       - "**/*.gradle.kts"
       - "gradlew"
+      - "core/**"
   pull_request:
     paths:
       - "README.md"
@@ -18,6 +19,7 @@ on:
       - "gradle/**"
       - "**/*.gradle.kts"
       - "gradlew"
+      - "core/**"
   workflow_dispatch:
 
 permissions:
@@ -25,11 +27,19 @@ permissions:
 
 jobs:
   documentation:
-    name: Validate project documentation
+    name: Validate documentation and SHA-256 checkout
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
+      - name: Check out repository (SHA-256 capable)
+        uses: actions/checkout@v7.0.1
+
+      - name: Verify Git object format
+        shell: bash
+        run: |
+          set -euo pipefail
+          format="$(git rev-parse --show-object-format)"
+          echo "Git object format: ${format}"
+          test "${format}" = "sha256"
 
       - name: Verify required project documents
         shell: bash
@@ -38,6 +48,7 @@ jobs:
           test -s README.md
           test -s docs/WORKPLAN.md
           test -s docs/PROJECT_STATUS.md
+          test -s docs/KEYBOARD_SPEC.md
           grep -qi "Phase 1" README.md
           grep -qi "Phase 2" README.md
           grep -qi "MetaMask" docs/WORKPLAN.md
@@ -47,26 +58,37 @@ jobs:
         run: git diff --check
 
   kotlin-tests:
-    name: Kotlin tests (when Gradle project exists)
+    name: Kotlin core tests
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
+      - name: Check out repository (SHA-256 capable)
+        uses: actions/checkout@v7.0.1
+
+      - name: Verify Git object format
+        shell: bash
+        run: |
+          set -euo pipefail
+          format="$(git rev-parse --show-object-format)"
+          echo "Git object format: ${format}"
+          test "${format}" = "sha256"
 
       - name: Set up Java
-        if: hashFiles('gradlew') != ''
+        if: hashFiles('settings.gradle.kts') != ''
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Run Gradle tests
-        if: hashFiles('gradlew') != ''
-        shell: bash
-        run: |
-          chmod +x ./gradlew
-          ./gradlew test
+      - name: Set up Gradle
+        if: hashFiles('settings.gradle.kts') != ''
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
 
-      - name: Report build not configured yet
-        if: hashFiles('gradlew') == ''
-        run: echo "Gradle tests skipped: the Gradle wrapper and source project have not been added yet."
+      - name: Run Kotlin tests
+        if: hashFiles('settings.gradle.kts') != ''
+        run: gradle test
+
+      - name: Report Gradle project not present
+        if: hashFiles('settings.gradle.kts') == ''
+        run: echo "Gradle tests skipped because the Gradle project is not present on this branch."
