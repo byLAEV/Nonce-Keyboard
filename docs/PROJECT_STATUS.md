@@ -1,6 +1,6 @@
 # Project Status — Nonce Keyboard byLAEV
 
-**Last updated:** 2026-12-05 (PR #8 correction commits and CI verification)  
+**Last updated:** 2026-12-05 (PR #8 corrective commits; CI run #75 passed)  
 **Current phase:** Phase 1 — Independent keyboard  
 **Specification:** Stage 0 approved by LAEV  
 **MetaMask:** Deferred to Phase 2 after Phase 1 acceptance.
@@ -9,7 +9,7 @@
 - Stage 0: Approved — Issue #1; see docs/KEYBOARD_SPEC.md.
 - Stage 1: Minimal repository/build foundation complete — Issue #2 and PR #4.
 - Stage 2: Keyboard data model complete and merged — Issue #5 closed; PR #6 merged; post-merge CI run #44 passed.
-- Stage 3: Nonce layout engine implementation in PR #8 on `stage-3/nonce-layout-engine`; not merged to `main`. Corrective review changes committed; latest CI run #63 passed.
+- Stage 3: Nonce layout engine implementation in PR #8 on `stage-3/nonce-layout-engine`; not merged to `main`. Space documentation and NONCE-source rejection corrections committed; regression test added; latest CI run #75 passed both jobs.
 - Stages 4–5: UI and local configuration not started.
 - Stages 6–8: Android, Linux and Termux/LinDesk implementation/testing not started.
 - Stages 9–10: Phase 1 verification and release not started.
@@ -49,9 +49,9 @@ This status covers only the foundation defined by Stage 1 and Issue #2. It does 
 - [x] Deterministic seeded random source for tests only.
 - [x] Integrity and distribution tests added.
 - [x] Latest CI Kotlin test job passed on corrective commit: run #63.
-- [ ] Code review completed and PR approved.
+- [ ] Independent technical code review completed and approval recorded in GitHub.
 - [ ] Stage 3 merged to `main`.
-**Status: In progress.** No Stage 3 completion claim until CI passes and review approval is recorded.
+**Status: In progress.** CI #75 is green and corrective review items are addressed. Stage 3 remains unmerged pending independent technical review and approval recorded in GitHub.
 
 ## Progress rules
 A stage is complete only when its deliverable exists and acceptance checks pass. CI proves only the checks executed. Do not claim Android/Linux compatibility before testing. Do not add MetaMask or wallet dependencies to Phase 1.
