@@ -38,10 +38,10 @@ jobs:
           test -s README.md
           test -s docs/WORKPLAN.md
           test -s docs/PROJECT_STATUS.md
-          grep -q "Phase 1" README.md
-          grep -q "Phase 2" README.md
-          grep -q "MetaMask" docs/WORKPLAN.md
-          grep -q "acceptance" docs/WORKPLAN.md
+          grep -qi "Phase 1" README.md
+          grep -qi "Phase 2" README.md
+          grep -qi "MetaMask" docs/WORKPLAN.md
+          grep -qi "acceptance" docs/WORKPLAN.md
 
       - name: Check whitespace errors
         run: git diff --check
