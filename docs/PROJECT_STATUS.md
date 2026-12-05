@@ -9,7 +9,7 @@
 - Stage 0: Approved — Issue #1; see docs/KEYBOARD_SPEC.md.
 - Stage 1: Minimal repository/build foundation complete — Issue #2 and PR #4.
 - Stage 2: Keyboard data model complete and merged — Issue #5 closed; PR #6 merged; post-merge CI run #44 passed.
-- Stage 3: Nonce layout engine implementation in PR #8 on `stage-3/nonce-layout-engine`; not merged to `main`. Corrective review changes committed; latest CI verification pending.
+- Stage 3: Nonce layout engine implementation in PR #8 on `stage-3/nonce-layout-engine`; not merged to `main`. Corrective review changes committed; latest CI run #63 passed.
 - Stages 4–5: UI and local configuration not started.
 - Stages 6–8: Android, Linux and Termux/LinDesk implementation/testing not started.
 - Stages 9–10: Phase 1 verification and release not started.
@@ -48,10 +48,10 @@ This status covers only the foundation defined by Stage 1 and Issue #2. It does 
 - [x] Validation of source layout and generated layout.
 - [x] Deterministic seeded random source for tests only.
 - [x] Integrity and distribution tests added.
-- [ ] CI Kotlin test job passes on the latest corrective commits.
+- [x] Latest CI Kotlin test job passed on corrective commit: run #63.
 - [ ] Code review completed and PR approved.
 - [ ] Stage 3 merged to `main`.
-**Status: In progress.** No Stage 3 completion claim until CI and review pass.
+**Status: In progress.** No Stage 3 completion claim until CI passes and review approval is recorded.
 
 ## Progress rules
 A stage is complete only when its deliverable exists and acceptance checks pass. CI proves only the checks executed. Do not claim Android/Linux compatibility before testing. Do not add MetaMask or wallet dependencies to Phase 1.
