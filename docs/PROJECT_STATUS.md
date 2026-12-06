@@ -1,27 +1,27 @@
 # Project Status — Nonce Keyboard byLAEV
 
-**Last updated:** 2026-12-05 (after PR #6 merge and post-merge CI run #44)  
+**Last updated:** 2026-12-06 (after PR #9 merge; post-merge CI run #83 was still running at the time of review)  
 **Current phase:** Phase 1 — Independent keyboard  
 **Specification:** Stage 0 approved by LAEV  
 **MetaMask:** Deferred to Phase 2 after Phase 1 acceptance.
 
 ## Current state
 - Stage 0: Approved — Issue #1; see docs/KEYBOARD_SPEC.md.
-- Stage 1: Minimal repository/build foundation complete — Issue #2 and PR #4.
-- Stage 2: Keyboard data model complete and merged — Issue #5 closed; PR #6 merged; post-merge CI run #44 passed.
-- Stage 3: Nonce layout engine not started.
+- Stage 1: Minimal repository/build foundation complete — PR #4.
+- Stage 2: Keyboard data model complete and merged — PR #6; post-merge CI run #44 passed.
+- Stage 3: Nonce layout engine implemented on PR #8 branch; CI run #75 passed, but subsequent branch commits require current-head CI confirmation. Independent technical review is not recorded; do not merge yet.
 - Stages 4–5: UI and local configuration not started.
 - Stages 6–8: Android, Linux and Termux/LinDesk implementation/testing not started.
 - Stages 9–10: Phase 1 verification and release not started.
 - Stage 11: Phase 2 planning gated by formal Phase 1 acceptance.
-- Stage 12: Language catalogue and downloadable language-pack requirement added to the workplan; implementation not started.
-- Stage 13: Open-source licensing/security boundary and institutional one-time commercial edition requirements added; final license selection, legal review and implementation not completed.
+- Stage 12: Language catalogue and downloadable language packs specified in merged PR #9; implementation not started.
+- Stage 13: Open-source security/licensing policy and one-time institutional commercial model specified in merged PR #9; final license selection, legal review and implementation not completed.
 
 ## Stage 0 — Approved
-Approved scope includes normal QWERTY, digits 0–9, separate additional row, Spanish characters including Ñ and accented vowels, stable key identity/action, Nonce reordering, Space rotation within alphabetic positions, session stability and local Nonce on/off/reset. Exact Nonce algorithm, eligible-key policy and generation/session mechanics remain Stage 3 work.
+Approved scope includes normal QWERTY, digits 0–9, separate additional row, Spanish characters including Ñ and accented vowels, stable key identity/action, Nonce reordering, Space rotation within allowed alphabetic positions, session stability and local Nonce on/off/reset. Exact Nonce algorithm, eligible-key policy and generation/session mechanics are Stage 3 work.
 
 ## Stage 1 — Repository/build foundation complete
-This status covers only the foundation defined by Stage 1 and Issue #2. It does not mean Android/Linux modules or keyboard behavior exist.
+This status covers only the minimal foundation defined by Stage 1. It does not mean Android/Linux modules or keyboard behavior exist.
 - [x] Root Gradle Kotlin DSL.
 - [x] Platform-neutral core module.
 - [x] Java 17 and Kotlin unit-test configuration.
@@ -31,31 +31,56 @@ This status covers only the foundation defined by Stage 1 and Issue #2. It does 
 - [x] Merged through PR #4.
 - [x] Synchronized merge workflow passed: https://github.com/byLAEV/Nonce-Keyboard/actions/runs/47467628452.
 
-## Stage 2 — Keyboard data model
+## Stage 2 — Keyboard data model complete
 - [x] Technical model specification in docs/KEYBOARD_DATA_MODEL.md.
-- [x] Platform-neutral key/action/row/layout model added in the Stage 2 branch.
+- [x] Platform-neutral key/action/row/layout model.
 - [x] Structural validator and automated tests merged to `main`.
-- [x] Numeric row rejects non-digit keys; digits 0–9 are required exactly once.
+- [x] Numeric row requires digits 0–9 exactly once and rejects non-digit keys.
 - [x] PR #6 merged as `5c15aadacfd2f51519a1e7960bae67ebe7a6d9b5df63ccc70c9fc45afdac40c4`.
-- [x] PR checks passed and post-merge GitHub Actions run #44 passed both jobs: https://github.com/byLAEV/Nonce-Keyboard/actions/runs/47540244528.
+- [x] Post-merge GitHub Actions run #44 passed both jobs: https://github.com/byLAEV/Nonce-Keyboard/actions/runs/47540244528.
 **Status: Complete.**
 
-## Stage 12 — Language catalogue and language packs
-**Status: Requirement recorded; not implemented.**
-The product must provide a language catalogue, selection of installed languages, and downloading/verifying/installing additional packs. The catalogue must be extensible and versioned; language packs should be declarative data, signed/verified, compatible with the core, and unable to execute code or alter Nonce security behavior. Full acceptance criteria are in docs/WORKPLAN.md.
+## Stage 3 — Nonce layout engine
+**Status: Implemented on PR #8 branch; merge gates remain open.**
+The branch contains fixtures, platform-neutral configuration, injectable bounded randomness, production SecureRandom source, deterministic test source, constrained Fisher–Yates permutation, fixed/movable Space policy, validation, integrity tests and approximate distribution tests.
+- [x] CI run #75 passed Kotlin core tests and documentation/SHA-256 checks.
+- [x] Later PR branch commits and documentation updates are present; current-head CI must be confirmed before merge.
+- [x] Assisted code review recorded as a COMMENT on PR #8; it is explicitly not an independent approval.
+- [ ] Independent technical review recorded in GitHub.
+- [ ] Confirm current-head PR checks are green.
+- [ ] Confirm caller/UI session lifecycle and manual regeneration policy at the integration stage.
+The current approved layout model has one alphabetic row. The generator's one-row precondition is consistent with that model; it is not treated as a defect without an approved multi-row requirement.
+PR: https://github.com/byLAEV/Nonce-Keyboard/pull/8
 
-## Stage 13 — Licensing and institutional edition
-**Status: Requirement recorded; not implemented or legally finalized.**
-The plan calls for an open-source community edition with a recognized license and documented dependency compatibility, plus a separately defined institutional/commercial edition for government, banking, institutional and digital-security use. The commercial model is a one-time fee for a specified version/scope, with no ongoing support, update, SLA or continuity obligation unless separately contracted. GitHub is the public repository/reference channel, not a service guarantee. Security must be based on auditable design and controls, not source-code secrecy. Final license, ownership/dual-licensing approach and contract wording require legal review.
+## PR #9 — Language and licensing workplan
+**Status: Merged to main.**
+Commit: `8b155656323a81582166f59c08ee31965b6e1e12127c5107f6d0e39908b0e2de`.
+- [x] Stage 12 language catalogue and signed/downloadable data-only language pack requirements recorded.
+- [x] Stage 13 open-source licensing/security boundary and one-time institutional commercial edition requirements recorded.
+- [x] No-support/no-SLA/no-continuity default for the one-time institutional license documented.
+- [ ] Actual language catalogue and pack implementation.
+- [ ] Final open-source license selection and dependency compatibility review.
+- [ ] Commercial license agreement and legal review.
+Post-merge CI run #83: documentation/SHA-256 job passed; Kotlin core tests were still running when this status was written. Run: https://github.com/byLAEV/Nonce-Keyboard/actions/runs/47586702437.
+
+## Stages 4–11
+- Stage 4: Minimal keyboard UI — not started.
+- Stage 5: Local configuration — not started.
+- Stage 6: Android IME — not started.
+- Stage 7: Linux implementation — not started.
+- Stage 8: Termux/LinDesk compatibility — not started.
+- Stage 9: Phase 1 testing and review — not started.
+- Stage 10: Phase 1 release — not started.
+- Stage 11: Phase 2 planning remains gated by formal Phase 1 acceptance.
 
 ## Progress rules
-A stage is complete only when its deliverable exists and acceptance checks pass. CI proves only the checks executed. Do not claim Android/Linux compatibility before testing. Do not add MetaMask or wallet dependencies to Phase 1.
+A stage is complete only when its deliverable exists and acceptance checks pass. CI proves only the checks it executes. Do not claim Android/Linux compatibility before testing. Do not add MetaMask or wallet dependencies to Phase 1.
 
 ## Phase 1 acceptance
 - [ ] Conventional keyboard UI and text entry.
 - [ ] Numeric and additional rows work.
 - [ ] Spanish characters and variants work.
-- [ ] Nonce engine passes tests.
+- [ ] Nonce engine passes tests and review gates.
 - [ ] Space movement preserves its action.
 - [ ] Local configuration persists safely.
 - [ ] Android IME works in tested applications.
