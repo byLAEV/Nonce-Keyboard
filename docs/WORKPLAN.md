@@ -1,6 +1,6 @@
 # Development Workplan — Nonce Keyboard byLAEV
 
-**Version:** 1.1  
+**Version:** 1.3  
 **Owner and designer:** LAEV  
 **Current phase:** Phase 1 — Independent keyboard  
 **MetaMask:** Phase 2 only, after Phase 1 acceptance.
@@ -8,31 +8,57 @@
 ## Purpose and scope
 Develop a minimal, auditable keyboard with a shared Kotlin core and separate platform adapters. Phase 1 includes conventional QWERTY, numeric row, additional configurable row, Spanish characters, Nonce layouts, movable space key with stable space action, local settings, Android IME, Linux desktop implementation, compatibility testing and release documentation. Phase 1 excludes MetaMask, wallet signing, Web3, private-key/seed-phrase handling and signature-based input-session authorization.
 
+The plan also includes language-pack architecture, open-source licensing/security boundaries and a separately licensed institutional/commercial edition, recorded in merged PR #9.
+
 ## Stage 0 — Confirm scope and rules
-**Status: Approved.** The approved requirements are in docs/KEYBOARD_SPEC.md. Deliverable: approved keyboard behavior and layout rules.
+**Status: Approved.** See docs/KEYBOARD_SPEC.md.
 
 ## Stage 1 — Repository/build foundation
-**Scope clarification:** Stage 1 means only the minimal repository/build foundation tracked by Issue #2. It does not include Android or Linux application modules; those are separate later stages.
-
-Tasks: independent repository; Kotlin/Gradle structure; platform-neutral core; Java 17 and unit tests; committed Gradle Wrapper; GitHub Actions and ignore rules.
-
-**Verified completion:** root Gradle Kotlin DSL, core module, Java 17 test setup, Gradle 8.10.2 Wrapper and CI merged through PR #4. Synchronized merge workflow passed in Actions run #37: https://github.com/byLAEV/Nonce-Keyboard/actions/runs/47467628452
+**Status: Complete.** Scope is the minimal repository/build foundation, not Android or Linux application modules. Kotlin/Gradle structure, platform-neutral core, Java 17, committed Gradle Wrapper and CI were merged through PR #4. Synchronized workflow #37 passed: https://github.com/byLAEV/Nonce-Keyboard/actions/runs/47467628452
 
 ## Stage 2 — Keyboard data model
-**Status: Complete and merged.** Implemented through PR #6 and merged to `main` as commit `5c15aadacfd2f51519a1e7960bae67ebe7a6d9b5df63ccc70c9fc45afdac40c4`. Both PR checks and the post-merge workflow #44 passed: https://github.com/byLAEV/Nonce-Keyboard/actions/runs/47540244528
-
-Tasks: stable key IDs; labels and logical actions; character variants/modifiers; row identity/kind/ordered placement; versioned layouts; validation invariants; normal and Nonce examples; implement shared core model and unit tests.
-
-Deliverables: docs/KEYBOARD_DATA_MODEL.md, platform-neutral Kotlin model and automated tests.
-
-Acceptance verified in the merged implementation: stable ID/action independent of placement; unique key/row IDs and placements; valid references; Space, Backspace and Enter exactly once; Numeric row contains digits 0–9 exactly once and rejects non-digit keys; Space is in an Alphabetic row; platform-neutral model; automated valid/invalid layout tests. CI evidence: PR #6 and post-merge run #44.
+**Status: Complete and merged.** PR #6 merged to `main` as `5c15aadacfd2f51519a1e7960bae67ebe7a6d9b5df63ccc70c9fc45afdac40c4`; post-merge workflow #44 passed: https://github.com/byLAEV/Nonce-Keyboard/actions/runs/47540244528.
+Acceptance includes stable key IDs/actions, row identity and ordering, layout validation, Space/Backspace/Enter uniqueness, numeric digits 0–9 exactly once, and automated valid/invalid model tests.
 
 ## Stage 3 — Nonce layout engine
-**Status: Implementation in progress on `stage-3/nonce-layout-engine`; not merged.**
+**Status: Implemented on PR #8 branch; pending final merge gates.**
+Implement and verify eligible keys, allowed positions, generation trigger and session lifecycle; conventional reference layout; secure local randomness; letter reordering; approved combinations; Space rotation in allowed alphabetic positions; deterministic test vectors; validation-before-display; session stability.
 
-Initial Phase 1 policy: numeric row (0–9) fixed; additional row contains the twelve frequent-use symbols `? : _ - / ~ = % # + ( )` and remains fixed; only alphabetic letter keys are shuffled; Space has an independent fixed/movable-within-alphabetic-row policy; generation occurs on entering Nonce or explicit manual regeneration; layout remains stable during the active input session.
+Implementation on PR #8 includes:
+- Conventional and Nonce fixtures and invalid-layout fixtures.
+- Platform-neutral generation configuration.
+- Injectable bounded-random interface.
+- Production JVM SecureRandom source and deterministic test-only source.
+- Constrained Fisher–Yates shuffle of alphabetic letter keys.
+- Fixed or movable Space policy; Space is identified by its unique logical action, preserving its key ID/action.
+- Validation of source and generated layouts.
+- Numeric and additional rows remain fixed; additional symbols are `? : _ - / ~ = % # + ( )`.
+- Integrity, reproducibility and approximate distribution tests.
 
-Implemented in the Stage 3 branch: conventional and Nonce reference fixtures; invalid fixtures; platform-neutral generation configuration; injectable bounded-random interface; JVM `SecureRandom` production source; constrained Fisher–Yates letter permutation; validation before returning a generated layout; seeded test-only random source; integrity and statistical tests. Corrective review: Space is located by `KeyAction.Space`, not a fixed ID; bounded random output is range-checked; tests cover both cases. `allowManualRegeneration` is a UI/platform policy flag only—the core generator does not enforce lifecycle or manual-trigger permission. Corrective review items completed: documentation distinguishes Space's logical control action from its visual placement in the alphabetic row; generator rejects a `NONCE` layout as a source when generation is enabled; regression test covers repeated generation. Verification: PR CI run #75 passed both Kotlin core tests and documentation/SHA-256 checkout checks. Remaining gate: independent technical code review and approval recorded in GitHub before merge.
+Evidence: workflow #75 passed both jobs. PR #8 has later commits beyond that evidence, so current-head CI must be checked. Assisted review was posted as a COMMENT and is not independent approval. Obtain an independent technical review in GitHub before merging. The one-alphabetic-row precondition matches the current approved QWERTY model and is not a defect by itself. UI/session lifecycle integration remains to be tested when the caller is implemented.
+
+PR #8: https://github.com/byLAEV/Nonce-Keyboard/pull/8
+
+## Stage 3 — Nonce layout engine
+**Status: Implemented on PR #8 branch; pending independent review and current-head CI.**
+
+Phase 1 policy: numeric row (0–9) fixed; additional row contains exactly twelve frequent-use symbols `? : _ - / ~ = % # + ( )` and remains fixed; alphabetic letter keys are shuffled; Space has an independent fixed/movable-within-alphabetic-row policy; layout is generated on entering Nonce or permitted manual regeneration and remains stable during the active input session.
+
+Implementation on this branch:
+- Conventional, Nonce and invalid-layout fixtures.
+- Platform-neutral generation configuration and injectable bounded-random interface.
+- Production randomness through JVM `SecureRandom`; deterministic seeded source is test-only.
+- Constrained Fisher–Yates shuffle over alphabetic letter keys.
+- Space is located by its unique `KeyAction.Space`, retaining its key ID and action.
+- Source and generated layouts are validated; an already-NONCE source is rejected when generation is enabled.
+- Numeric and additional rows remain fixed; Space moves only within the alphabetic row.
+- Integrity, reproducibility and approximate distribution tests.
+
+Review corrections include validation of injected random values against `[0, bound)`, Space resolution by logical action rather than hard-coded ID, and explicit rejection of repeated generation from a NONCE source. `allowManualRegeneration` is a UI/platform policy; the core does not enforce session lifecycle. The caller must enforce it.
+
+CI run #75 passed on an earlier branch head. The current synchronized head must pass CI. Assisted review is recorded as a COMMENT, not independent approval. Independent technical review recorded in GitHub remains a merge gate. Session lifecycle/manual regeneration must be tested when the UI caller is implemented.
+
+PR #8: https://github.com/byLAEV/Nonce-Keyboard/pull/8
 
 ## Stage 4 — Minimal keyboard UI
 Render numeric, additional, alphabetic and control rows. Bind UI elements to logical IDs and share components across normal/Nonce modes.
@@ -57,6 +83,21 @@ Prepare reproducible build/install instructions, Android/Linux packages, known l
 
 ## Stage 11 — Phase 2 planning gate
 Only after formal Phase 1 acceptance, plan optional MetaMask/provider integration, challenge format, domain separation, verification, start/exit authorization and threat model. No Phase 2 code before a separately approved plan.
+
+## Stage 12 — Language catalogue and downloadable language packs
+**Status: Requirement recorded in merged PR #9; implementation not started.**
+Create a versioned catalogue with localized language names, BCP 47 locale identifiers where applicable, scripts, writing direction, pack version, compatibility, size and integrity metadata. Users can select installed languages or browse/download packs. Keep language, script, locale and input layout distinct. Support language-specific characters, diacritics, composition, punctuation and relevant number/symbol arrangements. Packs are modular, data-only where possible, signed and digest-verified before atomic installation; reject tampered, malformed, incompatible or disallowed rollback versions. Preserve a working pack on failure; support offline use, update, uninstall and safe rollback. Require native-speaker review and schema/layout tests. Never claim universal language coverage until verified.
+
+## Stage 13 — Open-source licensing, security boundary and institutional edition
+**Status: Requirements recorded in merged PR #9; license and legal work not finalized.**
+
+### Open-source community edition
+Choose a recognized open-source license after dependency and ownership review. Include license text, notices, SPDX identifiers where appropriate and a third-party license inventory. Clearly define component boundaries. Security must rely on auditable architecture and controls, not secrecy: minimize trusted code, use platform CSPRNG, validate inputs, review dependencies, protect signing credentials, use protected branches/MFA, sign releases and establish vulnerability reporting. Keep secrets and user data out of GitHub. Language packs cannot execute code or alter the Nonce security core. Do not claim code is secure merely because it is public.
+
+### Institutional/commercial edition
+Offer a separately defined license for government, institutional, banking and digital-security deployments. Model: one-time fee for a named version and deployment scope. Contract must define installations/users, redistribution, modification, source access and scope. No recurring support fee or obligation for support, maintenance, updates, incident response, uptime, future compatibility or continuity unless separately contracted. GitHub is the public repository/reference channel, not an SLA or continuity guarantee. One-time payment does not imply perpetual updates/support. Verify ownership and rights for any proprietary/dual-licensed components. A paid license is not certification or regulatory approval.
+
+Deliverables: community LICENSE and third-party notices; docs/LICENSING.md; commercial agreement template reviewed by qualified legal counsel; security threat model and release verification checklist.
 
 ## Definition of Done
 A stage is complete only when its deliverable is committed, acceptance criteria are verified, automated/manual tests are recorded, documentation is updated and a GitHub issue/PR provides evidence. A passing workflow proves only the checks it executes.
