@@ -21,42 +21,15 @@ The plan also includes language-pack architecture, open-source licensing/securit
 Acceptance includes stable key IDs/actions, row identity and ordering, layout validation, Space/Backspace/Enter uniqueness, numeric digits 0–9 exactly once, and automated valid/invalid model tests.
 
 ## Stage 3 — Nonce layout engine
-**Status: Implemented on PR #8 branch; pending final merge gates.**
-Implement and verify eligible keys, allowed positions, generation trigger and session lifecycle; conventional reference layout; secure local randomness; letter reordering; approved combinations; Space rotation in allowed alphabetic positions; deterministic test vectors; validation-before-display; session stability.
-
-Implementation on PR #8 includes:
-- Conventional and Nonce fixtures and invalid-layout fixtures.
-- Platform-neutral generation configuration.
-- Injectable bounded-random interface.
-- Production JVM SecureRandom source and deterministic test-only source.
-- Constrained Fisher–Yates shuffle of alphabetic letter keys.
-- Fixed or movable Space policy; Space is identified by its unique logical action, preserving its key ID/action.
-- Validation of source and generated layouts.
-- Numeric and additional rows remain fixed; additional symbols are `? : _ - / ~ = % # + ( )`.
-- Integrity, reproducibility and approximate distribution tests.
-
-Evidence: workflow #75 passed both jobs. PR #8 has later commits beyond that evidence, so current-head CI must be checked. Assisted review was posted as a COMMENT and is not independent approval. Obtain an independent technical review in GitHub before merging. The one-alphabetic-row precondition matches the current approved QWERTY model and is not a defect by itself. UI/session lifecycle integration remains to be tested when the caller is implemented.
-
-PR #8: https://github.com/byLAEV/Nonce-Keyboard/pull/8
-
-## Stage 3 — Nonce layout engine
 **Status: Implemented on PR #8 branch; pending independent review and current-head CI.**
 
 Phase 1 policy: numeric row (0–9) fixed; additional row contains exactly twelve frequent-use symbols `? : _ - / ~ = % # + ( )` and remains fixed; alphabetic letter keys are shuffled; Space has an independent fixed/movable-within-alphabetic-row policy; layout is generated on entering Nonce or permitted manual regeneration and remains stable during the active input session.
 
-Implementation on this branch:
-- Conventional, Nonce and invalid-layout fixtures.
-- Platform-neutral generation configuration and injectable bounded-random interface.
-- Production randomness through JVM `SecureRandom`; deterministic seeded source is test-only.
-- Constrained Fisher–Yates shuffle over alphabetic letter keys.
-- Space is located by its unique `KeyAction.Space`, retaining its key ID and action.
-- Source and generated layouts are validated; an already-NONCE source is rejected when generation is enabled.
-- Numeric and additional rows remain fixed; Space moves only within the alphabetic row.
-- Integrity, reproducibility and approximate distribution tests.
+Implementation includes conventional, Nonce and invalid-layout fixtures; platform-neutral generation configuration; injectable bounded-random interface; production JVM `SecureRandom`; deterministic seeded source for tests only; constrained Fisher–Yates shuffle; validation of source and generated layouts; preservation of key IDs/actions; Space lookup through `KeyAction.Space`; fixed numeric/additional rows; integrity, reproducibility and approximate distribution tests.
 
-Review corrections include validation of injected random values against `[0, bound)`, Space resolution by logical action rather than hard-coded ID, and explicit rejection of repeated generation from a NONCE source. `allowManualRegeneration` is a UI/platform policy; the core does not enforce session lifecycle. The caller must enforce it.
+Corrective checks reject out-of-range random values and repeated generation from a NONCE source. `allowManualRegeneration` is a UI/platform policy; the core does not enforce session lifecycle, so the caller must enforce it.
 
-CI run #75 passed on an earlier branch head. The current synchronized head must pass CI. Assisted review is recorded as a COMMENT, not independent approval. Independent technical review recorded in GitHub remains a merge gate. Session lifecycle/manual regeneration must be tested when the UI caller is implemented.
+CI run #75 passed on an earlier branch head. The synchronized current head must pass fresh CI. Assisted review is recorded as a COMMENT, not independent approval. Independent technical review in GitHub remains a merge gate. Session lifecycle/manual-regeneration behavior must be tested during UI integration.
 
 PR #8: https://github.com/byLAEV/Nonce-Keyboard/pull/8
 
