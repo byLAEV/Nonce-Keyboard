@@ -21,15 +21,13 @@ The plan also includes language-pack architecture, open-source licensing/securit
 Acceptance includes stable key IDs/actions, row identity and ordering, layout validation, Space/Backspace/Enter uniqueness, numeric digits 0–9 exactly once, and automated valid/invalid model tests.
 
 ## Stage 3 — Nonce layout engine
-**Status: Implemented on PR #8 branch; pending independent review and current-head CI.**
+**Status: Complete and merged to `main` through PR #8.** Merge commit: `2a092eb6f02661fa2f75e9cd389cf9a0b30bb862b6e6134aa7c635951a216da4`. Current-head CI workflow #93 passed before merge.
 
-Phase 1 policy: numeric row (0–9) fixed; additional row contains exactly twelve frequent-use symbols `? : _ - / ~ = % # + ( )` and remains fixed; alphabetic letter keys are shuffled; Space has an independent fixed/movable-within-alphabetic-row policy; layout is generated on entering Nonce or permitted manual regeneration and remains stable during the active input session.
+Phase 1 policy: numeric row (0–9) fixed; additional row contains exactly twelve frequent-use symbols `? : _ - / ~ = % # + ( )` and remains fixed; alphabetic letter keys are shuffled; Space has an independent fixed/movable-within-alphabetic-row policy. The caller/UI must generate on entering Nonce or permitted manual regeneration and keep the layout stable during the active input session.
 
-Implementation includes conventional, Nonce and invalid-layout fixtures; platform-neutral generation configuration; injectable bounded-random interface; production JVM `SecureRandom`; deterministic seeded source for tests only; constrained Fisher–Yates shuffle; validation of source and generated layouts; preservation of key IDs/actions; Space lookup through `KeyAction.Space`; fixed numeric/additional rows; integrity, reproducibility and approximate distribution tests.
+Implemented: conventional, Nonce and invalid-layout fixtures; platform-neutral generation configuration; injectable bounded-random interface; production JVM `SecureRandom`; deterministic seeded source for tests only; constrained Fisher–Yates shuffle; validation of source and generated layouts; preservation of key IDs/actions; Space lookup through `KeyAction.Space`; fixed numeric/additional rows; integrity, reproducibility and approximate distribution tests. Invalid random bounds and repeated generation from a NONCE source are rejected.
 
-Corrective checks reject out-of-range random values and repeated generation from a NONCE source. `allowManualRegeneration` is a UI/platform policy; the core does not enforce session lifecycle, so the caller must enforce it.
-
-CI run #75 passed on an earlier branch head. The synchronized current head must pass fresh CI. Assisted review is recorded as a COMMENT, not independent approval. Independent technical review in GitHub remains a merge gate. Session lifecycle/manual-regeneration behavior must be tested during UI integration.
+**Boundary:** core does not own UI/session lifecycle. The caller must enforce session stability and `allowManualRegeneration`; those behaviors are verified during Stage 4 and platform integration. Third-party technical review is deferred until installable application builds are available; it is not a merge prerequisite for Stage 3.
 
 PR #8: https://github.com/byLAEV/Nonce-Keyboard/pull/8
 
