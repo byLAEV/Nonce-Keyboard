@@ -1,6 +1,6 @@
 # Project Status — Nonce Keyboard byLAEV
 
-**Last updated:** 2026-12-06 (after PR #9 merge; post-merge CI run #83 was still running at the time of review)  
+**Last updated:** 2026-12-06 (Stage 3 branch synchronized with main; current-head CI run #90 in progress)  
 **Current phase:** Phase 1 — Independent keyboard  
 **Specification:** Stage 0 approved by LAEV  
 **MetaMask:** Deferred to Phase 2 after Phase 1 acceptance.
@@ -9,7 +9,7 @@
 - Stage 0: Approved — Issue #1; see docs/KEYBOARD_SPEC.md.
 - Stage 1: Minimal repository/build foundation complete — PR #4.
 - Stage 2: Keyboard data model complete and merged — PR #6; post-merge CI run #44 passed.
-- Stage 3: Nonce layout engine implemented on PR #8 branch; branch is synchronized with current main pending verification. CI run #75 passed on an earlier head; current-head CI and independent technical review remain required before merge.
+- Stage 3: Nonce layout engine implemented on PR #8 branch; branch is synchronized with current main (0 commits behind). Current-head CI run #90 is in progress; independent technical review remains required before merge.
 - Stages 4–5: UI and local configuration not started.
 - Stages 6–8: Android, Linux and Termux/LinDesk implementation/testing not started.
 - Stages 9–10: Phase 1 verification and release not started.
@@ -61,7 +61,7 @@ Commit: `8b155656323a81582166f59c08ee31965b6e1e12127c5107f6d0e39908b0e2de`.
 - [ ] Actual language catalogue and pack implementation.
 - [ ] Final open-source license selection and dependency compatibility review.
 - [ ] Commercial license agreement and legal review.
-Post-merge CI run #83: documentation/SHA-256 job passed; Kotlin core tests were still running when this status was written. Run: https://github.com/byLAEV/Nonce-Keyboard/actions/runs/47586702437.
+Post-merge CI run #83 completed successfully for both jobs: https://github.com/byLAEV/Nonce-Keyboard/actions/runs/47586702437.
 
 ## Stages 4–11
 - Stage 4: Minimal keyboard UI — not started.
