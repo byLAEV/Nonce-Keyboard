@@ -63,23 +63,6 @@ Commit: `8b155656323a81582166f59c08ee31965b6e1e12127c5107f6d0e39908b0e2de`.
 - [ ] Commercial license agreement and legal review.
 Post-merge CI run #83: documentation/SHA-256 job passed; Kotlin core tests were still running when this status was written. Run: https://github.com/byLAEV/Nonce-Keyboard/actions/runs/47586702437.
 
-## Stage 3 — Nonce layout engine (in progress)
-- [x] Conventional, Nonce and invalid-layout fixtures.
-- [x] Platform-neutral generation configuration and Space policy.
-- [x] Injectable bounded-random interface; production JVM `SecureRandom` source.
-- [x] Constrained Fisher–Yates shuffle for alphabetic letters.
-- [x] Space located by `KeyAction.Space`, preserving key ID/action.
-- [x] Source and generated-layout validation; reject NONCE input when generation is enabled.
-- [x] Deterministic seeded source for tests only.
-- [x] Integrity, reproducibility and approximate distribution tests.
-- [x] Assisted review comment recorded; it is not independent approval.
-- [ ] Fresh CI on synchronized branch HEAD.
-- [ ] Independent technical review and approval recorded in GitHub.
-- [ ] UI caller verifies input-session lifecycle and manual-regeneration policy.
-- [ ] Stage 3 merged to main.
-**Status: In progress.** The one-alphabetic-row requirement matches the approved current QWERTY model; it is not a defect by itself.
-PR: https://github.com/byLAEV/Nonce-Keyboard/pull/8
-
 ## Stages 4–11
 - Stage 4: Minimal keyboard UI — not started.
 - Stage 5: Local configuration — not started.
