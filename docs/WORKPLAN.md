@@ -1,6 +1,6 @@
 # Development Workplan — Nonce Keyboard byLAEV
 
-**Version:** 1.2  
+**Version:** 1.3  
 **Owner and designer:** LAEV  
 **Current phase:** Phase 1 — Independent keyboard  
 **MetaMask:** Phase 2 only, after Phase 1 acceptance.
@@ -8,29 +8,36 @@
 ## Purpose and scope
 Develop a minimal, auditable keyboard with a shared Kotlin core and separate platform adapters. Phase 1 includes conventional QWERTY, numeric row, additional configurable row, Spanish characters, Nonce layouts, movable space key with stable space action, local settings, Android IME, Linux desktop implementation, compatibility testing and release documentation. Phase 1 excludes MetaMask, wallet signing, Web3, private-key/seed-phrase handling and signature-based input-session authorization.
 
-This workplan now also includes language-pack architecture, an open-source licensing policy, security boundaries for published code, and a separately licensed institutional/commercial edition.
+The plan also includes language-pack architecture, open-source licensing/security boundaries and a separately licensed institutional/commercial edition, recorded in merged PR #9.
 
 ## Stage 0 — Confirm scope and rules
-**Status: Approved.** The approved requirements are in docs/KEYBOARD_SPEC.md. Deliverable: approved keyboard behavior and layout rules.
+**Status: Approved.** See docs/KEYBOARD_SPEC.md.
 
 ## Stage 1 — Repository/build foundation
-**Scope clarification:** Stage 1 means only the minimal repository/build foundation tracked by Issue #2. It does not include Android or Linux application modules; those are separate later stages.
-
-Tasks: independent repository; Kotlin/Gradle structure; platform-neutral core; Java 17 and unit tests; committed Gradle Wrapper; GitHub Actions and ignore rules.
-
-**Verified completion:** root Gradle Kotlin DSL, core module, Java 17 test setup, Gradle 8.10.2 Wrapper and CI merged through PR #4. Synchronized merge workflow passed in Actions run #37: https://github.com/byLAEV/Nonce-Keyboard/actions/runs/47467628452
+**Status: Complete.** Scope is the minimal repository/build foundation, not Android or Linux application modules. Kotlin/Gradle structure, platform-neutral core, Java 17, committed Gradle Wrapper and CI were merged through PR #4. Synchronized workflow #37 passed: https://github.com/byLAEV/Nonce-Keyboard/actions/runs/47467628452
 
 ## Stage 2 — Keyboard data model
-**Status: Complete and merged.** Implemented through PR #6 and merged to `main` as commit `5c15aadacfd2f51519a1e7960bae67ebe7a6d9b5df63ccc70c9fc45afdac40c4`. Both PR checks and the post-merge workflow #44 passed: https://github.com/byLAEV/Nonce-Keyboard/actions/runs/47540244528
-
-Tasks: stable key IDs; labels and logical actions; character variants/modifiers; row identity/kind/ordered placement; versioned layouts; validation invariants; normal and Nonce examples; implement shared core model and unit tests.
-
-Deliverables: docs/KEYBOARD_DATA_MODEL.md, platform-neutral Kotlin model and automated tests.
-
-Acceptance verified in the merged implementation: stable ID/action independent of placement; unique key/row IDs and placements; valid references; Space, Backspace and Enter exactly once; Numeric row contains digits 0–9 exactly once and rejects non-digit keys; Space is in an Alphabetic row; platform-neutral model; automated valid/invalid layout tests. CI evidence: PR #6 and post-merge run #44.
+**Status: Complete and merged.** PR #6 merged to `main` as `5c15aadacfd2f51519a1e7960bae67ebe7a6d9b5df63ccc70c9fc45afdac40c4`; post-merge workflow #44 passed: https://github.com/byLAEV/Nonce-Keyboard/actions/runs/47540244528.
+Acceptance includes stable key IDs/actions, row identity and ordering, layout validation, Space/Backspace/Enter uniqueness, numeric digits 0–9 exactly once, and automated valid/invalid model tests.
 
 ## Stage 3 — Nonce layout engine
-Define eligible keys, allowed positions, generation trigger and session lifecycle. Implement conventional reference layout, secure local random selection, letter reordering, approved combinations, Space rotation in allowed alphabetic positions, deterministic test vectors, validation-before-display and session stability.
+**Status: Implemented on PR #8 branch; pending final merge gates.**
+Implement and verify eligible keys, allowed positions, generation trigger and session lifecycle; conventional reference layout; secure local randomness; letter reordering; approved combinations; Space rotation in allowed alphabetic positions; deterministic test vectors; validation-before-display; session stability.
+
+Implementation on PR #8 includes:
+- Conventional and Nonce fixtures and invalid-layout fixtures.
+- Platform-neutral generation configuration.
+- Injectable bounded-random interface.
+- Production JVM SecureRandom source and deterministic test-only source.
+- Constrained Fisher–Yates shuffle of alphabetic letter keys.
+- Fixed or movable Space policy; Space is identified by its unique logical action, preserving its key ID/action.
+- Validation of source and generated layouts.
+- Numeric and additional rows remain fixed; additional symbols are `? : _ - / ~ = % # + ( )`.
+- Integrity, reproducibility and approximate distribution tests.
+
+Evidence: workflow #75 passed both jobs. PR #8 has later commits beyond that evidence, so current-head CI must be checked. Assisted review was posted as a COMMENT and is not independent approval. Obtain an independent technical review in GitHub before merging. The one-alphabetic-row precondition matches the current approved QWERTY model and is not a defect by itself. UI/session lifecycle integration remains to be tested when the caller is implemented.
+
+PR #8: https://github.com/byLAEV/Nonce-Keyboard/pull/8
 
 ## Stage 4 — Minimal keyboard UI
 Render numeric, additional, alphabetic and control rows. Bind UI elements to logical IDs and share components across normal/Nonce modes.
@@ -57,65 +64,19 @@ Prepare reproducible build/install instructions, Android/Linux packages, known l
 Only after formal Phase 1 acceptance, plan optional MetaMask/provider integration, challenge format, domain separation, verification, start/exit authorization and threat model. No Phase 2 code before a separately approved plan.
 
 ## Stage 12 — Language catalogue and downloadable language packs
-**Status: Added to the workplan; not implemented or verified.**
-
-Goal: provide a language-selection experience comparable in breadth to established digital keyboards, without hard-coding the product to one language.
-
-Tasks:
-- Define a versioned language catalogue with language name in its own script and a clear localized/display name, locale identifier (BCP 47 where applicable), writing direction, supported script, pack version, compatibility range, download size and integrity metadata.
-- Allow users to select an already installed language, switch active language/layout, or browse the catalogue and download an additional language pack.
-- Separate language, script, locale, physical/input layout and keyboard UI configuration; one language may have multiple layouts and one layout may support multiple languages.
-- Support language-specific characters, diacritics, dead keys, composition/IME behavior, punctuation and appropriate number/symbol arrangements where required by the pack.
-- Make language packs modular and independently versioned so the core application does not need a release for every language addition.
-- Use a trusted catalogue/release source. Verify each downloaded pack against a signed manifest and cryptographic digest before installation; reject altered, malformed, incompatible or rollback-disallowed packs.
-- Download/install atomically, preserve the currently working language if installation fails, and provide uninstall/update/rollback behavior.
-- Keep packs free of executable code where possible: declarative data only, parsed with strict schema and resource limits. No pack may change Nonce security rules or core cryptographic behavior.
-- Include offline operation for installed packs and clear download/storage/error states.
-- Establish a contribution and review workflow for adding languages, including native-speaker review and automated layout/schema tests.
-
-Acceptance criteria:
-- Catalogue can be browsed and a language selected from installed packs.
-- A missing language can be downloaded, verified, installed and activated.
-- Failed or tampered downloads do not replace a working pack.
-- Core supports language/layout switching without losing stable logical key actions.
-- Tests cover multiple scripts, right-to-left text, composition/diacritics, malformed packs, version compatibility and offline use.
-- Documentation states which languages/layouts are included in each release; do not claim every world language is supported until the catalogue proves it.
+**Status: Requirement recorded in merged PR #9; implementation not started.**
+Create a versioned catalogue with localized language names, BCP 47 locale identifiers where applicable, scripts, writing direction, pack version, compatibility, size and integrity metadata. Users can select installed languages or browse/download packs. Keep language, script, locale and input layout distinct. Support language-specific characters, diacritics, composition, punctuation and relevant number/symbol arrangements. Packs are modular, data-only where possible, signed and digest-verified before atomic installation; reject tampered, malformed, incompatible or disallowed rollback versions. Preserve a working pack on failure; support offline use, update, uninstall and safe rollback. Require native-speaker review and schema/layout tests. Never claim universal language coverage until verified.
 
 ## Stage 13 — Open-source licensing, security boundary and institutional edition
-**Status: Policy requirement added; final license and legal text require a dedicated review and approval.**
+**Status: Requirements recorded in merged PR #9; license and legal work not finalized.**
 
 ### Open-source community edition
-- Publish the community code under a recognized open-source license selected after reviewing the repository's dependencies, intended reuse and compatibility. Add the full license text, copyright notices, SPDX identifiers where appropriate, and a third-party license inventory.
-- Clearly identify which repository components are open source and which, if any, are separately licensed. Do not label a component “open source” if its license restricts use by sector, purpose or customer.
-- Preserve security through architecture and verification, not through a claim that hiding source code makes cryptography safe. Publish and document security-sensitive logic for inspection where appropriate; minimize trusted code, use platform CSPRNG, domain separation, strict input validation, reproducible builds where feasible, dependency review, signed releases and a vulnerability-reporting process.
-- Keep private signing keys, release credentials, production secrets and user data out of the repository. Protect release signing and repository administration with least privilege, MFA, protected branches and reviewed changes.
-- Language packs must be data-only and signed/verified as specified in Stage 12. A language pack cannot execute code or modify the security core.
-- Do not promise that public code is automatically secure. Security claims require threat modeling, tests and review evidence.
+Choose a recognized open-source license after dependency and ownership review. Include license text, notices, SPDX identifiers where appropriate and a third-party license inventory. Clearly define component boundaries. Security must rely on auditable architecture and controls, not secrecy: minimize trusted code, use platform CSPRNG, validate inputs, review dependencies, protect signing credentials, use protected branches/MFA, sign releases and establish vulnerability reporting. Keep secrets and user data out of GitHub. Language packs cannot execute code or alter the Nonce security core. Do not claim code is secure merely because it is public.
 
-### Institutional / government / banking / digital-security edition
-Create a separately defined commercial offering for government agencies, institutions, banks and digital-security organizations.
+### Institutional/commercial edition
+Offer a separately defined license for government, institutional, banking and digital-security deployments. Model: one-time fee for a named version and deployment scope. Contract must define installations/users, redistribution, modification, source access and scope. No recurring support fee or obligation for support, maintenance, updates, incident response, uptime, future compatibility or continuity unless separately contracted. GitHub is the public repository/reference channel, not an SLA or continuity guarantee. One-time payment does not imply perpetual updates/support. Verify ownership and rights for any proprietary/dual-licensed components. A paid license is not certification or regulatory approval.
 
-Commercial model:
-- One-time license fee for a clearly identified edition/version and agreed deployment scope.
-- License grants usage rights under the signed contract; price, number of installations/users, redistribution, modification, source access and deployment limits must be explicitly defined.
-- No recurring support fee and no obligation to provide technical support, maintenance, upgrades, incident response, uptime, future compatibility or service continuity unless separately contracted.
-- GitHub repository publication is the public reference and transparency channel; repository availability or future updates are not an SLA, warranty or continuity guarantee.
-- State plainly that a one-time license does not entitle the customer to perpetual updates or support. The customer may retain and use the licensed version according to the contract even if later releases change.
-- If the commercial edition contains proprietary modules or dual-licensed code, establish that LAEV has the legal rights to offer it: review ownership of all contributions, contributor agreements/assignments if needed, dependency license compatibility and the exact boundary between open-source and commercial components.
-- Do not imply that a paid license alone makes the product certified, compliant or suitable for regulated deployment. Institutional buyers must conduct their own security, legal, accessibility and procurement review.
-
-Deliverables:
-- LICENSE and third-party notices for the open-source edition.
-- docs/LICENSING.md explaining community license, component boundaries and commercial licensing route.
-- Commercial license agreement template defining one-time fee, scope, version, warranty/disclaimer, liability, no-support/no-SLA policy and applicable law, reviewed by qualified legal counsel.
-- Security architecture/threat model and release verification checklist.
-
-Acceptance criteria:
-- License terms are unambiguous and compatible with all distributed dependencies.
-- Open-source and commercial component boundaries are documented.
-- No secrets or release credentials are committed.
-- Institutional contract explicitly states one-time payment and absence of ongoing support/continuity obligations unless separately purchased.
-- No marketing claim of certification or security assurance without evidence.
+Deliverables: community LICENSE and third-party notices; docs/LICENSING.md; commercial agreement template reviewed by qualified legal counsel; security threat model and release verification checklist.
 
 ## Definition of Done
 A stage is complete only when its deliverable is committed, acceptance criteria are verified, automated/manual tests are recorded, documentation is updated and a GitHub issue/PR provides evidence. A passing workflow proves only the checks it executes.
