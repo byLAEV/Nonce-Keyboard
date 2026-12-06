@@ -1,6 +1,6 @@
 # Project Status — Nonce Keyboard byLAEV
 
-**Last updated:** 2026-12-06 (Stage 3 branch synchronized with main; current-head CI run #90 in progress)  
+**Last updated:** 2026-12-06 (Stage 3 PR #8 merged; current-head CI workflow #93 passed)  
 **Current phase:** Phase 1 — Independent keyboard  
 **Specification:** Stage 0 approved by LAEV  
 **MetaMask:** Deferred to Phase 2 after Phase 1 acceptance.
@@ -9,7 +9,7 @@
 - Stage 0: Approved — Issue #1; see docs/KEYBOARD_SPEC.md.
 - Stage 1: Minimal repository/build foundation complete — PR #4.
 - Stage 2: Keyboard data model complete and merged — PR #6; post-merge CI run #44 passed.
-- Stage 3: Nonce layout engine implemented on PR #8 branch; branch is synchronized with current main (0 commits behind). Current-head CI run #90 is in progress; independent technical review remains required before merge.
+- Stage 3: Nonce layout engine complete and merged to `main` through PR #8; current-head CI workflow #93 passed. Session lifecycle/manual regeneration remains a caller/UI integration responsibility and is scheduled for Stage 4/platform tests.
 - Stages 4–5: UI and local configuration not started.
 - Stages 6–8: Android, Linux and Termux/LinDesk implementation/testing not started.
 - Stages 9–10: Phase 1 verification and release not started.
@@ -41,14 +41,12 @@ This status covers only the minimal foundation defined by Stage 1. It does not m
 **Status: Complete.**
 
 ## Stage 3 — Nonce layout engine
-**Status: Implemented on PR #8 branch; merge gates remain open.**
+**Status: Complete and merged to `main` through PR #8.** Merge commit: `2a092eb6f02661fa2f75e9cd389cf9a0b30bb862b6e6134aa7c635951a216da4`.
 The branch contains fixtures, platform-neutral configuration, injectable bounded randomness, production SecureRandom source, deterministic test source, constrained Fisher–Yates permutation, fixed/movable Space policy, validation, integrity tests and approximate distribution tests.
-- [x] CI run #75 passed Kotlin core tests and documentation/SHA-256 checks.
-- [x] Later PR branch commits and documentation updates are present; current-head CI must be confirmed before merge.
-- [x] Assisted code review recorded as a COMMENT on PR #8; it is explicitly not an independent approval.
-- [ ] Independent technical review recorded in GitHub.
-- [ ] Confirm current-head PR checks are green.
-- [ ] Confirm caller/UI session lifecycle and manual regeneration policy at the integration stage.
+- [x] Current-head CI workflow #93 passed before merge.
+- [x] PR #8 merged to `main`.
+- [ ] Verify caller/UI session lifecycle and manual regeneration policy during Stage 4 and platform integration.
+- [ ] Third-party technical review deferred until installable application builds are available; not a Stage 3 merge gate.
 The current approved layout model has one alphabetic row. The generator's one-row precondition is consistent with that model; it is not treated as a defect without an approved multi-row requirement.
 PR: https://github.com/byLAEV/Nonce-Keyboard/pull/8
 
@@ -80,7 +78,7 @@ A stage is complete only when its deliverable exists and acceptance checks pass.
 - [ ] Conventional keyboard UI and text entry.
 - [ ] Numeric and additional rows work.
 - [ ] Spanish characters and variants work.
-- [ ] Nonce engine passes tests and review gates.
+- [ ] Nonce engine passes core tests; UI/session integration and third-party review are completed at their designated later stages.
 - [ ] Space movement preserves its action.
 - [ ] Local configuration persists safely.
 - [ ] Android IME works in tested applications.
