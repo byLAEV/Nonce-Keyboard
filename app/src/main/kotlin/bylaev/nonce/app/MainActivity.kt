@@ -102,10 +102,14 @@ class MainActivity : Activity() {
         status.text = message ?: "Mode: ${model.mode} · Visual test only"
 
         model.rows.forEach { row ->
-            val visualChunks = if (row.kind == RowKind.ALPHABETIC) row.keys.chunked(10)
-                else listOf(row.keys)
-
-            visualChunks.forEach { chunk ->
+            val chunkSize = when (row.kind) {
+                RowKind.NUMERIC -> 5
+                RowKind.ADDITIONAL -> 6
+                RowKind.ALPHABETIC -> 10
+                RowKind.CONTROL -> 4
+                RowKind.SYMBOLS -> 6
+            }
+            row.keys.chunked(chunkSize).forEach { chunk ->
                 val rowView = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER
@@ -167,7 +171,8 @@ class MainActivity : Activity() {
         addRow("numeric", RowKind.NUMERIC, ('0'..'9').map { digit ->
             KeyDefinition(KeyId("digit.$digit"), digit.toString(), KeyAction.TextInput(digit.toString()))
         })
-        addRow("additional", RowKind.ADDITIONAL, listOf("!", "@", "#", "$", "%", "&", "*", "(", ")").mapIndexed { i, symbol ->
+        val additionalSymbols = listOf("?", ":", "_", "-", "/", "~", "=", "%", "#", "+", "(", ")")
+        addRow("additional", RowKind.ADDITIONAL, additionalSymbols.mapIndexed { i, symbol ->
             KeyDefinition(KeyId("symbol.extra.$i"), symbol, KeyAction.TextInput(symbol))
         })
 
