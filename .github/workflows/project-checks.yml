@@ -31,7 +31,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   documentation:
@@ -143,3 +143,30 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+  publish-android-release:
+    name: Publish downloadable Android APK release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [documentation, kotlin-tests, android-prototype]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download debug APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: nonce-keyboard-android-debug-apk
+          path: dist
+
+      - name: Publish APK as a public GitHub Release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: android-prototype-${{ github.run_number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create "${RELEASE_TAG}" "dist/app-debug.apk#Nonce Keyboard Android debug APK" \\
+            --title "Nonce Keyboard Android prototype ${GITHUB_RUN_NUMBER}" \\
+            --notes "Experimental visual prototype build from commit ${GITHUB_SHA}. This APK is not yet an Android system keyboard and does not insert text into other apps." \\
+            --prerelease
