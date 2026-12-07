@@ -1,6 +1,6 @@
 # Project Status — Nonce Keyboard byLAEV
 
-**Last updated:** 2026-12-06 (PR #14 merged; PR-head CI passed)  
+**Last updated:** 2026-12-07 (main CI passed; downloadable Android debug APK published)  
 **Current phase:** Phase 1 — Independent keyboard  
 **Specification:** Stage 0 approved by LAEV  
 **MetaMask:** Deferred to Phase 2 after Phase 1 acceptance.
@@ -71,8 +71,11 @@ Post-merge CI run #83 completed successfully for both jobs: https://github.com/b
 - [x] Demo shows numeric, additional-symbol, alphabetic/Spanish and control keys; wraps rows visually without changing core semantics.
 - [x] NORMAL/NONCE mode switch and policy-controlled manual regeneration controls.
 - [x] CI run #47722079718 passed documentation, Kotlin core tests and Android debug APK build on PR head.
+- [x] Main CI run #47738418069 passed all three jobs and published `nonce-keyboard-android-debug-apk` (853,434 bytes; expires 2027-01-06): https://github.com/byLAEV/Nonce-Keyboard/actions/runs/47738418069.
+- [x] APK artifact ZIP: https://api.github.com/repos/byLAEV/Nonce-Keyboard/actions/artifacts/16024194475/zip; SHA-256: `575d08fd3336f3aa1e404efe40bd374ccf49cd32a962a4a98c41da756484ded0`.
 - [ ] Install/run APK on emulator/device and inspect key dimensions, accessibility and Space position.
-- [ ] Complete Stage 4 acceptance items: actual semantic input dispatch/integration and verify session stability across the UI lifecycle.
+- [ ] Implement/test a dedicated semantic input-event adapter; current prototype reports semantic actions in its status label but does not insert text.
+- [ ] Verify session stability and cleanup across Activity lifecycle events.
 - Stage 4 remains incomplete: prototype does not yet insert text into other apps, and it is not an Android IME or Linux backend.
 
 ## Stages 5–11
