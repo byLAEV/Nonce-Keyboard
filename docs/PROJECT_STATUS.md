@@ -1,6 +1,6 @@
 # Project Status — Nonce Keyboard byLAEV
 
-**Last updated:** 2026-12-06 (Stage 3 PR #8 merged; current-head CI workflow #93 passed)  
+**Last updated:** 2026-12-06 (Stage 4 PR #12 merged; PR-head CI workflow #98 passed)  
 **Current phase:** Phase 1 — Independent keyboard  
 **Specification:** Stage 0 approved by LAEV  
 **MetaMask:** Deferred to Phase 2 after Phase 1 acceptance.
@@ -10,7 +10,8 @@
 - Stage 1: Minimal repository/build foundation complete — PR #4.
 - Stage 2: Keyboard data model complete and merged — PR #6; post-merge CI run #44 passed.
 - Stage 3: Nonce layout engine complete and merged to `main` through PR #8; current-head CI workflow #93 passed. Session lifecycle/manual regeneration remains a caller/UI integration responsibility and is scheduled for Stage 4/platform tests.
-- Stages 4–5: UI and local configuration not started.
+- Stage 4: In progress. PR #12 merged the platform-neutral session/presentation adapter and renderer contract; PR #13 merged the minimal visual approach. The actual native visual keyboard is not implemented yet.
+- Stage 5: Local configuration not started.
 - Stages 6–8: Android, Linux and Termux/LinDesk implementation/testing not started.
 - Stages 9–10: Phase 1 verification and release not started.
 - Stage 11: Phase 2 planning gated by formal Phase 1 acceptance.
@@ -61,8 +62,17 @@ Commit: `8b155656323a81582166f59c08ee31965b6e1e12127c5107f6d0e39908b0e2de`.
 - [ ] Commercial license agreement and legal review.
 Post-merge CI run #83 completed successfully for both jobs: https://github.com/byLAEV/Nonce-Keyboard/actions/runs/47586702437.
 
-## Stages 4–11
-- Stage 4: Minimal keyboard UI — not started.
+## Stage 4 — Minimal keyboard UI (in progress)
+- [x] PR #12 merged: platform-neutral presentation/session adapter and visual render model.
+- [x] PR #12 head CI workflow #98 passed before merge.
+- [x] PR #13 merged: minimal UI approach; basic native widgets preferred, subject to approval; themes and heavy dependencies deferred.
+- [ ] Implement the first minimal native visual host after platform direction approval.
+- [ ] Verify row rendering, NORMAL/NONCE shared path, stable ID/action dispatch, Space action, session stability and manual regeneration policy in the visual host.
+- [ ] Run CI and record results for the visual host.
+- Stage 4 is not complete: no actual Android keyboard screen/IME or Linux input backend exists yet.
+
+## Stages 5–11
+
 - Stage 5: Local configuration — not started.
 - Stage 6: Android IME — not started.
 - Stage 7: Linux implementation — not started.
