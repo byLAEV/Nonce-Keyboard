@@ -73,6 +73,8 @@ Post-merge CI run #83 completed successfully for both jobs: https://github.com/b
 - [x] CI run #47722079718 passed documentation, Kotlin core tests and Android debug APK build on PR head.
 - [x] Main CI run #47738418069 passed all three jobs and published `nonce-keyboard-android-debug-apk` (853,434 bytes; expires 2027-01-06): https://github.com/byLAEV/Nonce-Keyboard/actions/runs/47738418069.
 - [x] APK artifact ZIP: https://api.github.com/repos/byLAEV/Nonce-Keyboard/actions/artifacts/16024194475/zip; SHA-256: `575d08fd3336f3aa1e404efe40bd374ccf49cd32a962a4a98c41da756484ded0`.
+- [x] Public direct APK release `android-prototype-122` published after CI run #47739355342 passed: https://github.com/byLAEV/Nonce-Keyboard/releases/tag/android-prototype-122.
+- [x] Direct APK download (raw `.apk`, no Actions artifact ZIP): https://github.com/byLAEV/Nonce-Keyboard/releases/download/android-prototype-122/app-debug.apk; size 860,522 bytes; SHA-256: `4b345d1588ece49d1067b0452a50f8c9a420848953435e96a9360ec0ac07047e`.
 - [ ] Install/run APK on emulator/device and inspect key dimensions, accessibility and Space position.
 - [ ] Implement/test a dedicated semantic input-event adapter; current prototype reports semantic actions in its status label but does not insert text.
 - [ ] Verify session stability and cleanup across Activity lifecycle events.
