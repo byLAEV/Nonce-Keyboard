@@ -102,9 +102,7 @@ class MainActivity : Activity() {
         status.text = message ?: "Mode: ${model.mode} · Visual test only"
 
         model.rows.forEach { row ->
-            // Wrap long logical rows into compact visual lines without changing
-            // the row's key order, IDs or semantic actions in the core model.
-            val visualChunks = if (row.kind == RowKind.ALPHABETIC) row.keys.chunked(9)
+            val visualChunks = if (row.kind == RowKind.ALPHABETIC) row.keys.chunked(10)
                 else listOf(row.keys)
 
             visualChunks.forEach { chunk ->
@@ -173,12 +171,14 @@ class MainActivity : Activity() {
             KeyDefinition(KeyId("symbol.extra.$i"), symbol, KeyAction.TextInput(symbol))
         })
 
-        val letters = ('a'..'z').map { letter ->
+        val baseLetters = ('a'..'z').toList() + listOf('ñ', 'á', 'é', 'í', 'ó', 'ú')
+        val letters = baseLetters.map { letter ->
+            val lower = letter.toString()
             KeyDefinition(
-                KeyId("letter.$letter"),
-                letter.toString(),
-                KeyAction.TextInput(letter.toString()),
-                listOf(KeyVariant(setOf(KeyModifier.SHIFT), letter.uppercase()))
+                KeyId("letter.$lower"),
+                lower,
+                KeyAction.TextInput(lower),
+                listOf(KeyVariant(setOf(KeyModifier.SHIFT), lower.uppercase()))
             )
         }
         addRow("alphabetic", RowKind.ALPHABETIC, letters + KeyDefinition(KeyId("space"), "Space", KeyAction.Space))
