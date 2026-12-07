@@ -1,6 +1,6 @@
 # Development Workplan — Nonce Keyboard byLAEV
 
-**Version:** 1.3  
+**Version:** 1.4  
 **Owner and designer:** LAEV  
 **Current phase:** Phase 1 — Independent keyboard  
 **MetaMask:** Phase 2 only, after Phase 1 acceptance.
@@ -32,7 +32,11 @@ Implemented: conventional, Nonce and invalid-layout fixtures; platform-neutral g
 PR #8: https://github.com/byLAEV/Nonce-Keyboard/pull/8
 
 ## Stage 4 — Minimal keyboard UI
-Render numeric, additional, alphabetic and control rows. Bind UI elements to logical IDs and share components across normal/Nonce modes.
+**Status: In progress.** PR #12 merged the platform-neutral presentation/session adapter and visual render model. PR #13 merged the minimal UI approach: plain native/basic widgets are preferred for the first platform prototype, subject to approval; no visual toolkit or dependency has been selected or added.
+
+The merged Stage 4 core increment maps validated layouts to presentation/render models, preserves stable key IDs and semantic actions, supports session start/end, explicit mode changes and policy-controlled manual Nonce regeneration, and provides deterministic tests. PR #12 CI workflow #98 passed on the PR head before merge. This does not constitute an Android visual screen or OS input integration.
+
+Next: implement a minimal native Android visual host using basic widgets only after the platform direction is approved. Render the numeric, additional, alphabetic and control rows; use the same path for NORMAL and NONCE; dispatch by stable key ID/action. No themes, animations, settings persistence, Android IME service or Linux input backend in this increment. Linux toolkit selection remains Stage 7.
 
 ## Stage 5 — Local configuration
 Implement Nonce on/off, normal reset, local persistence and safe defaults. Never store typed text.
