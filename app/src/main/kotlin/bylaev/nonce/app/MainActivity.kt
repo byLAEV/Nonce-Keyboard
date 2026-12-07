@@ -22,7 +22,6 @@ import bylaev.nonce.core.model.KeyboardRow
 import bylaev.nonce.core.model.LayoutMode
 import bylaev.nonce.core.model.RowId
 import bylaev.nonce.core.model.RowKind
-import bylaev.nonce.core.ui.KeyboardRenderModel
 import bylaev.nonce.core.ui.KeyboardRenderer
 import bylaev.nonce.core.ui.KeyboardSessionController
 import bylaev.nonce.core.ui.KeyboardSessionResult
@@ -32,7 +31,6 @@ import bylaev.nonce.core.ui.KeyboardSessionResult
  * key dispatch only; it is not an Android IME and does not insert or retain text.
  */
 class MainActivity : Activity() {
-    private lateinit var root: LinearLayout
     private lateinit var status: TextView
     private lateinit var keyboardHost: LinearLayout
     private lateinit var session: KeyboardSessionController
@@ -56,20 +54,19 @@ class MainActivity : Activity() {
     }
 
     private fun buildScreen() {
-        root = LinearLayout(this).apply {
+        val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(8), dp(8), dp(8), dp(8))
+            setPadding(dp(6), dp(6), dp(6), dp(6))
             setBackgroundColor(Color.WHITE)
         }
 
-        val title = TextView(this).apply {
+        root.addView(TextView(this).apply {
             text = "Nonce Keyboard · Prototype"
             textSize = 18f
             setTextColor(Color.BLACK)
             gravity = Gravity.CENTER
             setPadding(0, dp(8), 0, dp(8))
-        }
-        root.addView(title, matchWrap())
+        }, matchWrap())
 
         status = TextView(this).apply {
             textSize = 13f
@@ -79,17 +76,12 @@ class MainActivity : Activity() {
         }
         root.addView(status, matchWrap())
 
-        val controls = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-        }
+        val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         controls.addView(makeButton("NORMAL") { switchMode(LayoutMode.NORMAL) }, weighted())
         controls.addView(makeButton("NONCE") { switchMode(LayoutMode.NONCE) }, weighted())
         controls.addView(makeButton("Regenerate") {
             when (val result = session.regenerateManually()) {
-                is KeyboardSessionResult.Success -> {
-                    status.text = "Nonce layout regenerated"
-                    renderKeyboard()
-                }
+                is KeyboardSessionResult.Success -> renderKeyboard("Nonce layout regenerated")
                 is KeyboardSessionResult.Failure -> status.text = "Regeneration blocked: ${result.error}"
             }
         }, weighted())
@@ -97,38 +89,45 @@ class MainActivity : Activity() {
 
         keyboardHost = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(12), 0, 0)
+            setPadding(0, dp(10), 0, 0)
         }
         root.addView(keyboardHost, matchWrap())
         setContentView(root)
     }
 
-    private fun renderKeyboard() {
+    private fun renderKeyboard(message: String? = null) {
         val layout = session.currentLayout() ?: return
         val model = KeyboardRenderer.render(layout)
         keyboardHost.removeAllViews()
-        status.text = "Mode: ${model.mode} · Visual test only"
+        status.text = message ?: "Mode: ${model.mode} · Visual test only"
 
         model.rows.forEach { row ->
-            val rowView = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER
-            }
-            row.keys.forEach { key ->
-                val button = makeButton(key.label) {
-                    when (key.action) {
-                        KeyAction.SwitchMode -> switchMode(
-                            if (session.currentLayout()?.mode == LayoutMode.NONCE) LayoutMode.NORMAL else LayoutMode.NONCE
-                        )
-                        else -> status.text = semanticDescription(key.action)
-                    }
+            // Wrap long logical rows into compact visual lines without changing
+            // the row's key order, IDs or semantic actions in the core model.
+            val visualChunks = if (row.kind == RowKind.ALPHABETIC) row.keys.chunked(9)
+                else listOf(row.keys)
+
+            visualChunks.forEach { chunk ->
+                val rowView = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER
                 }
-                button.contentDescription = key.accessibilityLabel
-                rowView.addView(button, LinearLayout.LayoutParams(0, dp(48), key.widthWeight.toFloat()).apply {
-                    setMargins(dp(2), dp(2), dp(2), dp(2))
-                })
+                chunk.forEach { key ->
+                    val button = makeButton(key.label) {
+                        when (key.action) {
+                            KeyAction.SwitchMode -> switchMode(
+                                if (session.currentLayout()?.mode == LayoutMode.NONCE) LayoutMode.NORMAL else LayoutMode.NONCE
+                            )
+                            else -> status.text = semanticDescription(key.action)
+                        }
+                    }
+                    button.contentDescription = key.accessibilityLabel
+                    rowView.addView(button, LinearLayout.LayoutParams(0, dp(44), key.widthWeight.toFloat()).apply {
+                        setMargins(dp(1), dp(1), dp(1), dp(1))
+                    })
+                }
+                keyboardHost.addView(rowView, matchWrap())
             }
-            keyboardHost.addView(rowView, matchWrap())
         }
     }
 
@@ -140,7 +139,7 @@ class MainActivity : Activity() {
     }
 
     private fun semanticDescription(action: KeyAction): String = when (action) {
-        is KeyAction.TextInput -> "Key action: text input (not inserted in this prototype)"
+        is KeyAction.TextInput -> "Text key action (not inserted in this prototype)"
         KeyAction.Space -> "Space action (not inserted in this prototype)"
         KeyAction.Backspace -> "Backspace action (no text field in this prototype)"
         KeyAction.Enter -> "Enter action (no text field in this prototype)"
@@ -152,8 +151,9 @@ class MainActivity : Activity() {
     private fun makeButton(label: String, action: () -> Unit): Button =
         Button(this).apply {
             text = label
-            textSize = 13f
+            textSize = 12f
             setAllCaps(false)
+            setPadding(dp(2), 0, dp(2), 0)
             setOnClickListener { action() }
         }
 
@@ -181,8 +181,7 @@ class MainActivity : Activity() {
                 listOf(KeyVariant(setOf(KeyModifier.SHIFT), letter.uppercase()))
             )
         }
-        val alphabetic = letters + KeyDefinition(KeyId("space"), "Space", KeyAction.Space)
-        addRow("alphabetic", RowKind.ALPHABETIC, alphabetic)
+        addRow("alphabetic", RowKind.ALPHABETIC, letters + KeyDefinition(KeyId("space"), "Space", KeyAction.Space))
 
         addRow("controls", RowKind.CONTROL, listOf(
             KeyDefinition(KeyId("shift"), "Shift", KeyAction.Shift),
