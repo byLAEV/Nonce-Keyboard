@@ -166,7 +166,4 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gh release create "${RELEASE_TAG}" "dist/app-debug.apk#Nonce Keyboard Android debug APK" \\
-            --title "Nonce Keyboard Android prototype ${GITHUB_RUN_NUMBER}" \\
-            --notes "Experimental visual prototype build from commit ${GITHUB_SHA}. This APK is not yet an Android system keyboard and does not insert text into other apps." \\
-            --prerelease
+          gh release create "${RELEASE_TAG}" "dist/app-debug.apk#Nonce Keyboard Android debug APK" --title "Nonce Keyboard Android prototype ${GITHUB_RUN_NUMBER}" --notes "Experimental visual prototype build from commit ${GITHUB_SHA}. This APK is not yet an Android system keyboard and does not insert text into other apps." --prerelease
