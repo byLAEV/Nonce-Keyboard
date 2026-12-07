@@ -36,7 +36,9 @@ PR #8: https://github.com/byLAEV/Nonce-Keyboard/pull/8
 
 The merged Stage 4 core increment maps validated layouts to presentation/render models, preserves stable key IDs and semantic actions, supports session start/end, explicit mode changes and policy-controlled manual Nonce regeneration, and provides deterministic tests. PR #12 CI workflow #98 passed on the PR head before merge. This does not constitute an Android visual screen or OS input integration.
 
-Next: implement a minimal native Android visual host using basic widgets only after the platform direction is approved. Render the numeric, additional, alphabetic and control rows; use the same path for NORMAL and NONCE; dispatch by stable key ID/action. No themes, animations, settings persistence, Android IME service or Linux input backend in this increment. Linux toolkit selection remains Stage 7.
+Next increment implemented on branch stage-4/android-minimal-visual-prototype: a separate Android app module using basic native Activity/LinearLayout/Button/TextView widgets, connected to :core. The demo displays numeric, additional, alphabetic and control keys; visually wraps the long alphabetic row while preserving the logical core row; supports NORMAL/NONCE and manual regeneration; and dispatches by semantic KeyAction. Text-input keys intentionally do not insert or retain text. This is a visual sandbox, not an Android IME or installable daily-use keyboard.
+
+The app module adds Android Gradle Plugin 8.7.3 and Kotlin Android 2.0.21; compile SDK 35/min SDK 23. CI includes an Android debug APK build. No theme engine, animation, persistence, IME service or Linux input backend is added. Linux toolkit selection remains Stage 7.
 
 ## Stage 5 — Local configuration
 Implement Nonce on/off, normal reset, local persistence and safe defaults. Never store typed text.
