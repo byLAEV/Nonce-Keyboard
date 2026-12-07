@@ -1,6 +1,6 @@
 # Development Workplan — Nonce Keyboard byLAEV
 
-**Version:** 1.4  
+**Version:** 1.5  
 **Owner and designer:** LAEV  
 **Current phase:** Phase 1 — Independent keyboard  
 **MetaMask:** Phase 2 only, after Phase 1 acceptance.
@@ -32,13 +32,13 @@ Implemented: conventional, Nonce and invalid-layout fixtures; platform-neutral g
 PR #8: https://github.com/byLAEV/Nonce-Keyboard/pull/8
 
 ## Stage 4 — Minimal keyboard UI
-**Status: In progress.** PR #12 merged the platform-neutral presentation/session adapter and visual render model. PR #13 merged the minimal UI approach: plain native/basic widgets are preferred for the first platform prototype, subject to approval; no visual toolkit or dependency has been selected or added.
+**Status: In progress.** PR #12 merged the platform-neutral presentation/session adapter and render model; PR #13 recorded the minimal-native-widget direction. PR #14 is now merged to `main` as commit `d6b3c702b59b00ba373d49e48a239eb0fe746f63c0092b58c76bab06599c81f6`.
 
-The merged Stage 4 core increment maps validated layouts to presentation/render models, preserves stable key IDs and semantic actions, supports session start/end, explicit mode changes and policy-controlled manual Nonce regeneration, and provides deterministic tests. PR #12 CI workflow #98 passed on the PR head before merge. This does not constitute an Android visual screen or OS input integration.
+PR #14 adds a separate Android `:app` module connected to the platform-neutral `:core`, using basic native Activity/LinearLayout/Button/TextView components. The visual sandbox displays numeric, additional-symbol, alphabetic (including Spanish characters) and control keys; supports NORMAL/NONCE switching and policy-controlled manual regeneration; and dispatches semantic actions. Long logical rows are wrapped for display without changing core row identity/order. Text-input keys intentionally do not insert or retain text.
 
-Next increment implemented on branch stage-4/android-minimal-visual-prototype: a separate Android app module using basic native Activity/LinearLayout/Button/TextView widgets, connected to :core. The demo displays numeric, additional, alphabetic and control keys; visually wraps the long alphabetic row while preserving the logical core row; supports NORMAL/NONCE and manual regeneration; and dispatches by semantic KeyAction. Text-input keys intentionally do not insert or retain text. This is a visual sandbox, not an Android IME or installable daily-use keyboard.
+CI run #47722079718 passed documentation validation, Kotlin core tests and Android debug APK compilation on the PR head. The SDK workflow was corrected to avoid the obsolete `tools` package, and Java/Kotlin JVM targets were aligned to 17.
 
-The app module adds Android Gradle Plugin 8.7.3 and Kotlin Android 2.0.21; compile SDK 35/min SDK 23. CI includes an Android debug APK build. No theme engine, animation, persistence, IME service or Linux input backend is added. Linux toolkit selection remains Stage 7.
+This is a visual prototype, not an Android IME or a daily-use keyboard release. No text entry into other applications, persistence/settings, theme engine, animation or Linux input backend has been implemented. Linux toolkit selection remains Stage 7. Next: inspect the APK on an emulator/device, verify visual sizing/accessibility/Space placement, and complete the remaining Stage 4 acceptance items before closing Issue #11.
 
 ## Stage 5 — Local configuration
 Implement Nonce on/off, normal reset, local persistence and safe defaults. Never store typed text.
