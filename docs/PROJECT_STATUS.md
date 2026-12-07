@@ -1,6 +1,6 @@
 # Project Status — Nonce Keyboard byLAEV
 
-**Last updated:** 2026-12-06 (Stage 4 Android minimal visual prototype prepared on branch; CI pending)  
+**Last updated:** 2026-12-06 (PR #14 merged; PR-head CI passed)  
 **Current phase:** Phase 1 — Independent keyboard  
 **Specification:** Stage 0 approved by LAEV  
 **MetaMask:** Deferred to Phase 2 after Phase 1 acceptance.
@@ -10,7 +10,7 @@
 - Stage 1: Minimal repository/build foundation complete — PR #4.
 - Stage 2: Keyboard data model complete and merged — PR #6; post-merge CI run #44 passed.
 - Stage 3: Nonce layout engine complete and merged to `main` through PR #8; current-head CI workflow #93 passed. Session lifecycle/manual regeneration remains a caller/UI integration responsibility and is scheduled for Stage 4/platform tests.
-- Stage 4: In progress. PR #12 merged the platform-neutral session/presentation adapter and renderer contract; PR #13 merged the minimal visual approach. The actual native visual keyboard is not implemented yet.
+- Stage 4: In progress. PR #12 merged the platform-neutral session/presentation adapter; PR #13 recorded the minimal-native-widget direction; PR #14 merged the minimal Android visual prototype and Android debug build CI.
 - Stage 5: Local configuration not started.
 - Stages 6–8: Android, Linux and Termux/LinDesk implementation/testing not started.
 - Stages 9–10: Phase 1 verification and release not started.
@@ -66,14 +66,14 @@ Post-merge CI run #83 completed successfully for both jobs: https://github.com/b
 - [x] PR #12 merged: platform-neutral presentation/session adapter and visual render model.
 - [x] PR #12 head CI workflow #98 passed before merge.
 - [x] PR #13 merged: minimal UI approach; basic native widgets preferred, subject to approval; themes and heavy dependencies deferred.
-- [x] Added `:app` Android prototype module on `stage-4/android-minimal-visual-prototype`, separate from `:core`.
-- [x] Minimal native Activity/LinearLayout/Button/TextView screen uses the core session and renderer.
-- [x] Demo includes numeric, approved additional-symbol, alphabetic/Spanish character and control keys; visually wraps rows without changing core layout order.
+- [x] PR #14 merged to `main`: `d6b3c702b59b00ba373d49e48a239eb0fe746f63c0092b58c76bab06599c81f6`.
+- [x] Separate Android `:app` module connected to `:core`, built with basic native widgets.
+- [x] Demo shows numeric, additional-symbol, alphabetic/Spanish and control keys; wraps rows visually without changing core semantics.
 - [x] NORMAL/NONCE mode switch and policy-controlled manual regeneration controls.
-- [x] Added Android debug APK build job to CI; build result pending.
-- [ ] Verify compile and tests through GitHub Actions.
-- [ ] Review actual APK on emulator/device for key sizing, accessibility, Space position and visual behavior.
-- Stage 4 remains incomplete: this is a visual sandbox only; no text insertion, Android IME service or Linux input backend.
+- [x] CI run #47722079718 passed documentation, Kotlin core tests and Android debug APK build on PR head.
+- [ ] Install/run APK on emulator/device and inspect key dimensions, accessibility and Space position.
+- [ ] Complete Stage 4 acceptance items: actual semantic input dispatch/integration and verify session stability across the UI lifecycle.
+- Stage 4 remains incomplete: prototype does not yet insert text into other apps, and it is not an Android IME or Linux backend.
 
 ## Stages 5–11
 
