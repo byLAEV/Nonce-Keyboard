@@ -84,3 +84,8 @@ Use a focused issue and branch, implement only its scope, run tests, open a PR, 
 
 ## Technical principles
 Stable key identity is independent of visual position; labels and actions are separate; layouts are validated before display; security-relevant randomness uses the platform CSPRNG; layout rearrangement alone does not prevent keylogging; platform adapters stay outside the shared model; Termux/LinDesk compatibility must be demonstrated; MetaMask remains outside Phase 1.
+
+
+## Public Android APK distribution
+
+The Android visual prototype is distributed as a public GitHub Release asset, not solely as a temporary Actions artifact. The release workflow runs after the documentation, Kotlin tests and Android build jobs succeed on `main`; it attaches the raw `app-debug.apk` to a versioned prerelease. This is a debug/testing build, not a production or daily-use system keyboard. Release asset publication is verified by the corresponding Actions run and release page.
