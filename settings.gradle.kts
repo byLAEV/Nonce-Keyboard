@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Nonce-Keyboard-byLAEV"
-include(":core")
+include(":core", ":app")

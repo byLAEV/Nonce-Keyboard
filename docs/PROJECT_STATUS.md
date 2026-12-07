@@ -1,6 +1,6 @@
 # Project Status — Nonce Keyboard byLAEV
 
-**Last updated:** 2026-12-06 (Stage 4 PR #12 merged; PR-head CI workflow #98 passed)  
+**Last updated:** 2026-12-06 (Stage 4 Android minimal visual prototype prepared on branch; CI pending)  
 **Current phase:** Phase 1 — Independent keyboard  
 **Specification:** Stage 0 approved by LAEV  
 **MetaMask:** Deferred to Phase 2 after Phase 1 acceptance.
@@ -66,10 +66,14 @@ Post-merge CI run #83 completed successfully for both jobs: https://github.com/b
 - [x] PR #12 merged: platform-neutral presentation/session adapter and visual render model.
 - [x] PR #12 head CI workflow #98 passed before merge.
 - [x] PR #13 merged: minimal UI approach; basic native widgets preferred, subject to approval; themes and heavy dependencies deferred.
-- [ ] Implement the first minimal native visual host after platform direction approval.
-- [ ] Verify row rendering, NORMAL/NONCE shared path, stable ID/action dispatch, Space action, session stability and manual regeneration policy in the visual host.
-- [ ] Run CI and record results for the visual host.
-- Stage 4 is not complete: no actual Android keyboard screen/IME or Linux input backend exists yet.
+- [x] Added `:app` Android prototype module on `stage-4/android-minimal-visual-prototype`, separate from `:core`.
+- [x] Minimal native Activity/LinearLayout/Button/TextView screen uses the core session and renderer.
+- [x] Demo includes numeric, approved additional-symbol, alphabetic/Spanish character and control keys; visually wraps rows without changing core layout order.
+- [x] NORMAL/NONCE mode switch and policy-controlled manual regeneration controls.
+- [x] Added Android debug APK build job to CI; build result pending.
+- [ ] Verify compile and tests through GitHub Actions.
+- [ ] Review actual APK on emulator/device for key sizing, accessibility, Space position and visual behavior.
+- Stage 4 remains incomplete: this is a visual sandbox only; no text insertion, Android IME service or Linux input backend.
 
 ## Stages 5–11
 
