@@ -1,4 +1,7 @@
 # Nonce Keyboard byLAEV
+
+> I have never been able to make others understand how significant Hannah Wiggins, aka Hanbot, has been in my professional life. In the deepest and darkest part of my life as a miner of algorithms for extracting peer-to-peer electronic money, she wrote to me and encouraged me to write a proposal better than what I had expressed to her. That day changed the course of my professional focus. byLAEV. Thank you, thank you, Relax, forever.
+
 Just a keyboard to meet the minimum requirements expected of a global decentralized personal identification node network.
 
 **Repository:** byLAEV/Nonce-Keyboard  
