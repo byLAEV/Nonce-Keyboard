@@ -26,7 +26,7 @@ class ImeTestActivity : Activity() {
             contentDescription = "IME_TEST_EDITOR"
             hint = "Tap or type here"
             inputType = android.text.InputType.TYPE_CLASS_TEXT
-            singleLine = true
+            isSingleLine = true
             requestFocus()
         }
         root.addView(editor, LinearLayout.LayoutParams(
