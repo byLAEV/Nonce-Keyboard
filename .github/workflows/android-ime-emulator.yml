@@ -205,10 +205,13 @@ jobs:
           mkdir -p remote-ime-results
           adb -s "$DEVICE" install -r "$APK" | tee remote-ime-results/install.txt
 
-          adb -s "$DEVICE" shell ime list -s | tr -d '\r' | tee remote-ime-results/ime-list.txt
-          grep -F "$IME_ID" remote-ime-results/ime-list.txt
+          # -a is required here: without it, Android lists only IMEs already enabled.
+          adb -s "$DEVICE" shell ime list -a -s | tr -d '\r' | tee remote-ime-results/ime-list-all.txt
+          grep -F "$IME_ID" remote-ime-results/ime-list-all.txt
 
           adb -s "$DEVICE" shell ime enable "$IME_ID"
+          adb -s "$DEVICE" shell ime list -s | tr -d '\r' | tee remote-ime-results/ime-list-enabled.txt
+          grep -F "$IME_ID" remote-ime-results/ime-list-enabled.txt
           adb -s "$DEVICE" shell ime set "$IME_ID"
 
           adb -s "$DEVICE" shell dumpsys input_method > remote-ime-results/input-method-selected.txt
