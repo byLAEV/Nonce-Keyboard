@@ -28,12 +28,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          # Test the exact PR head commit; the synthetic merge ref may not exist
-          # yet when the workflow starts on a newly updated pull request.
-          ref: ${{ github.head_ref || github.ref_name }}
+      - name: Download source archive (SHA-256 Git repository compatibility)
+        env:
+          SOURCE_REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          set -euxo pipefail
+          curl --fail --location --retry 3 \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${SOURCE_REF}" \
+            --output source.tar.gz
+          tar -xzf source.tar.gz --strip-components=1 -C "${GITHUB_WORKSPACE}"
+          test -f gradlew
+          chmod +x gradlew
 
       - name: Set up Java
         uses: actions/setup-java@v4
