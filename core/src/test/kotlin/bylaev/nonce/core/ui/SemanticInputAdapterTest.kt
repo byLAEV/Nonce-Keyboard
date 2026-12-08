@@ -3,7 +3,12 @@ package bylaev.nonce.core.ui
 import bylaev.nonce.core.engine.NonceGenerationConfig
 import bylaev.nonce.core.engine.NonceLayoutGenerator
 import bylaev.nonce.core.engine.SeededBoundedRandom
+import bylaev.nonce.core.engine.NonceGenerationConfig
+import bylaev.nonce.core.engine.NonceLayoutGenerator
+import bylaev.nonce.core.engine.SeededBoundedRandom
+import bylaev.nonce.core.engine.SpacePolicy
 import bylaev.nonce.core.model.KeyAction
+import bylaev.nonce.core.model.LayoutMode
 import bylaev.nonce.core.model.KeyId
 import bylaev.nonce.core.model.LayoutMode
 import kotlin.test.Test
