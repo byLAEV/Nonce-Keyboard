@@ -113,10 +113,16 @@ jobs:
       - name: Create Android Virtual Device
         run: |
           set -euxo pipefail
+          AVD_ROOT="$RUNNER_TEMP/android-avd"
+          mkdir -p "$AVD_ROOT"
+          echo "ANDROID_AVD_HOME=$AVD_ROOT" >> "$GITHUB_ENV"
+          export ANDROID_AVD_HOME="$AVD_ROOT"
           echo "no" | avdmanager create avd \
             --name nonce-api30 \
             --package "system-images;android-30;google_apis;x86_64" \
             --device "pixel_2"
+          test -f "$ANDROID_AVD_HOME/nonce-api30.ini"
+          find "$ANDROID_AVD_HOME" -maxdepth 2 -type f -print
           emulator -list-avds
 
       - name: Build debug APK
@@ -128,6 +134,10 @@ jobs:
         run: |
           set -euxo pipefail
           mkdir -p remote-ime-results
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/android-avd"
+          test -f "$ANDROID_AVD_HOME/nonce-api30.ini"
+          emulator -list-avds | tee remote-ime-results/available-avds.txt
+          grep -Fx "nonce-api30" remote-ime-results/available-avds.txt
 
           if [ -e /dev/kvm ]; then
             ACCEL=on
