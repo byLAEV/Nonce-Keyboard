@@ -81,7 +81,8 @@ class NonceInputMethodService : InputMethodService() {
     override fun onWindowShown() {
         super.onWindowShown()
         // Some device IME implementations recreate/show the window separately
-        // from input startup. Re-render on the actual window-show lifecycle too.
+        // from input startup. Re-read preferences before rendering.
+        refreshModeFromSettings()
         renderKeyboard()
         keyboardRoot?.requestLayout()
         keyboardRoot?.invalidate()
