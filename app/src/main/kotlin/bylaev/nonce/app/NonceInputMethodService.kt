@@ -5,6 +5,7 @@ import android.inputmethodservice.InputMethodService
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -15,12 +16,15 @@ import bylaev.nonce.core.engine.SpacePolicy
 import bylaev.nonce.core.model.*
 import bylaev.nonce.core.ui.KeyboardSessionController
 import bylaev.nonce.core.ui.KeyboardSessionResult
+import java.util.Locale
 
-/** Android IME adapter; commits directly to InputConnection and never buffers text. */
+/** Direct InputConnection adapter: no typed-text buffer, history, suggestions or logs. */
 class NonceInputMethodService : InputMethodService() {
     private lateinit var settings: NonceSettingsStore
     private lateinit var session: KeyboardSessionController
+    private var keyboardRoot: LinearLayout? = null
     private var shifted = false
+    private var symbolsMode = false
     private var status: TextView? = null
 
     override fun onCreate() {
@@ -35,69 +39,141 @@ class NonceInputMethodService : InputMethodService() {
             setPadding(dp(4), dp(4), dp(4), dp(4))
             setBackgroundColor(Color.LTGRAY)
         }
+        keyboardRoot = root
         status = TextView(this).apply {
             text = "Nonce Keyboard"
             textSize = 12f
             gravity = Gravity.CENTER
             setTextColor(Color.DKGRAY)
+            contentDescription = "Nonce Keyboard status"
         }
         root.addView(status, matchWrap())
+
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         controls.addView(button("Normal") { setMode(LayoutMode.NORMAL) }, weighted())
-        controls.addView(button("Nonce") { settings.setNonceEnabled(true); setMode(LayoutMode.NONCE) }, weighted())
+        controls.addView(button("Nonce") { setMode(LayoutMode.NONCE) }, weighted())
         controls.addView(button("Reset") { settings.resetToNormal(); setMode(LayoutMode.NORMAL) }, weighted())
         controls.addView(button("↻") {
-            if (settings.isNonceEnabled()) {
-                if (session.regenerateManually() is KeyboardSessionResult.Success) render(root)
-            } else status?.text = "Enable Nonce first"
+            when (val result = session.regenerateManually()) {
+                is KeyboardSessionResult.Success -> renderKeyboard()
+                is KeyboardSessionResult.Failure -> status?.text = "Manual regeneration unavailable"
+            }
         }, weighted())
         root.addView(controls, matchWrap())
-        render(root)
+        renderKeyboard()
         return root
     }
 
-    private fun render(root: LinearLayout) {
+    override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
+        super.onStartInput(attribute, restarting)
+        shifted = false
+        symbolsMode = false
+        // No editor text is read here. Sensitive fields use the same direct path;
+        // the service does not retain or log their contents.
+        renderKeyboard()
+    }
+
+    private fun renderKeyboard() {
+        val root = keyboardRoot ?: return
         while (root.childCount > 2) root.removeViewAt(2)
         val layout = session.currentLayout() ?: return
-        layout.rows.forEach { row ->
-            val rowView = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-            row.keyIds.forEach { id ->
-                val key = layout.keys.firstOrNull { it.id == id } ?: return@forEach
-                val label = if (shifted) key.variants.firstOrNull { KeyModifier.SHIFT in it.modifiers }?.output ?: key.label else key.label
-                rowView.addView(button(label) { handle(key.action, key.variants) },
-                    LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(1), dp(1), dp(1), dp(1)) })
+        val visibleRows = if (symbolsMode) {
+            layout.rows.filter { it.kind == RowKind.SYMBOLS || it.kind == RowKind.CONTROL }
+        } else {
+            layout.rows.filter { it.kind != RowKind.SYMBOLS }
+        }
+
+        visibleRows.forEach { row ->
+            val rowView = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            row.keyIds.forEach keyLoop@{ id ->
+                val key = layout.keys.firstOrNull { it.id == id } ?: return@keyLoop
+                val shiftedOutput = key.variants.firstOrNull { KeyModifier.SHIFT in it.modifiers }?.output
+                val label = if (shifted && shiftedOutput != null) shiftedOutput else key.label
+                rowView.addView(
+                    button(label) { handle(key.action, key.variants) },
+                    LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+                        setMargins(dp(1), dp(1), dp(1), dp(1))
+                    }
+                )
             }
             root.addView(rowView, matchWrap())
         }
-        status?.text = "Mode: ${layout.mode} · ${if (shifted) "Shift" else "Normal"}"
+        val mode = layout.mode.name
+        val field = if (currentInputEditorInfo?.inputType?.and(EditorInfo.TYPE_MASK_CLASS) == EditorInfo.TYPE_CLASS_TEXT) {
+            "Text field"
+        } else "Input field"
+        val state = if (symbolsMode) "Symbols" else if (shifted) "Shift" else "Letters"
+        status?.text = field + " · " + mode + " · " + state
     }
 
     private fun handle(action: KeyAction, variants: List<KeyVariant>) {
         val connection = currentInputConnection ?: return
         when (action) {
             is KeyAction.TextInput -> {
-                val output = if (shifted) variants.firstOrNull { KeyModifier.SHIFT in it.modifiers }?.output ?: action.text else action.text
+                val output = if (shifted) {
+                    variants.firstOrNull { KeyModifier.SHIFT in it.modifiers }?.output ?: action.text
+                } else action.text
                 connection.commitText(output, 1)
                 shifted = false
             }
-            KeyAction.Space -> { connection.commitText(" ", 1); shifted = false }
-            KeyAction.Backspace -> {
-                val before = connection.getTextBeforeCursor(2, 0)?.toString().orEmpty()
-                val count = if (before.isEmpty()) 1 else Character.charCount(before.codePointBefore(before.length))
-                connection.deleteSurroundingText(count, 0)
+            KeyAction.Space -> {
+                connection.commitText(" ", 1)
+                shifted = false
             }
-            KeyAction.Enter -> connection.commitText("\n", 1)
+            KeyAction.Backspace -> {
+                val selected = connection.getSelectedText(0)?.toString().orEmpty()
+                if (selected.isNotEmpty()) {
+                    connection.commitText("", 1)
+                } else if (android.os.Build.VERSION.SDK_INT >= 24) {
+                    connection.deleteSurroundingTextInCodePoints(1, 0)
+                } else {
+                    val before = connection.getTextBeforeCursor(2, 0)?.toString().orEmpty()
+                    val count = if (before.isEmpty()) 0 else Character.charCount(before.codePointBefore(before.length))
+                    if (count > 0) connection.deleteSurroundingText(count, 0)
+                }
+            }
+            KeyAction.Enter -> performEnterAction(connection)
             KeyAction.Shift -> shifted = !shifted
-            KeyAction.SwitchMode -> setMode(if (session.currentLayout()?.mode == LayoutMode.NONCE) LayoutMode.NORMAL else LayoutMode.NONCE)
-            KeyAction.SwitchSymbols -> status?.text = "Symbol layer selection pending"
+            KeyAction.SwitchMode -> {
+                setMode(if (session.currentLayout()?.mode == LayoutMode.NONCE) LayoutMode.NORMAL else LayoutMode.NONCE)
+            }
+            KeyAction.SwitchSymbols -> {
+                symbolsMode = !symbolsMode
+                shifted = false
+            }
         }
-        currentInputView?.let { if (it is LinearLayout) render(it) }
+        renderKeyboard()
+    }
+
+    private fun performEnterAction(connection: android.view.inputmethod.InputConnection) {
+        val options = currentInputEditorInfo?.imeOptions ?: EditorInfo.IME_ACTION_UNSPECIFIED
+        val action = options and EditorInfo.IME_MASK_ACTION
+        val suppressAction = options and EditorInfo.IME_FLAG_NO_ENTER_ACTION != 0
+        if (!suppressAction) {
+            when (action) {
+                EditorInfo.IME_ACTION_GO,
+                EditorInfo.IME_ACTION_SEARCH,
+                EditorInfo.IME_ACTION_SEND,
+                EditorInfo.IME_ACTION_NEXT,
+                EditorInfo.IME_ACTION_DONE,
+                EditorInfo.IME_ACTION_PREVIOUS -> {
+                    connection.performEditorAction(action)
+                    return
+                }
+            }
+        }
+        connection.commitText("\n", 1)
     }
 
     private fun setMode(mode: LayoutMode) {
-        if (mode == LayoutMode.NONCE) settings.setNonceEnabled(true)
+        settings.setNonceEnabled(mode == LayoutMode.NONCE)
         session = newSession(mode)
-        currentInputView?.let { if (it is LinearLayout) render(it) }
+        shifted = false
+        symbolsMode = false
+        renderKeyboard()
     }
 
     private fun newSession(mode: LayoutMode): KeyboardSessionController {
@@ -106,7 +182,11 @@ class NonceInputMethodService : InputMethodService() {
             spacePolicy = SpacePolicy.MOVABLE_WITHIN_ALPHABETIC_ROW,
             allowManualRegeneration = true
         )
-        return KeyboardSessionController(createLayout(), NonceLayoutGenerator(SecureBoundedRandom()), config).also {
+        return KeyboardSessionController(
+            createLayout(),
+            NonceLayoutGenerator(SecureBoundedRandom()),
+            config
+        ).also {
             it.start(if (mode == LayoutMode.NONCE && config.enabled) mode else LayoutMode.NORMAL)
         }
     }
@@ -114,27 +194,44 @@ class NonceInputMethodService : InputMethodService() {
     private fun createLayout(): KeyboardLayout {
         val keys = mutableListOf<KeyDefinition>()
         val rows = mutableListOf<KeyboardRow>()
-        fun row(id: String, kind: RowKind, defs: List<KeyDefinition>) {
-            keys += defs
-            rows += KeyboardRow(RowId(id), kind, defs.map { it.id })
+
+        fun addRow(id: String, kind: RowKind, definitions: List<KeyDefinition>) {
+            keys += definitions
+            rows += KeyboardRow(RowId(id), kind, definitions.map { it.id })
         }
-        row("numeric", RowKind.NUMERIC, ('0'..'9').map {
+
+        addRow("numeric", RowKind.NUMERIC, ('0'..'9').map {
             KeyDefinition(KeyId("digit.$it"), it.toString(), KeyAction.TextInput(it.toString()))
         })
-        val extra = listOf("?", ":", "_", "-", "/", "~", "=", "%", "#", "+", "(", ")")
-        row("additional", RowKind.ADDITIONAL, extra.mapIndexed { i, s ->
-            KeyDefinition(KeyId("extra.$i"), s, KeyAction.TextInput(s))
+        val additional = listOf("?", ":", "_", "-", "/", "~", "=", "%", "#", "+", "(", ")")
+        addRow("additional", RowKind.ADDITIONAL, additional.mapIndexed { index, symbol ->
+            KeyDefinition(KeyId("extra.$index"), symbol, KeyAction.TextInput(symbol))
         })
+
         val letters = ('a'..'z').toList() + listOf('ñ', 'á', 'é', 'í', 'ó', 'ú')
-        val alpha = letters.map { ch ->
-            val s = ch.toString()
-            KeyDefinition(KeyId("letter.$s"), s, KeyAction.TextInput(s),
-                listOf(KeyVariant(setOf(KeyModifier.SHIFT), s.uppercase())))
+        val alphabetic = letters.map { character ->
+            val value = character.toString()
+            KeyDefinition(
+                KeyId("letter.$value"),
+                value,
+                KeyAction.TextInput(value),
+                listOf(KeyVariant(setOf(KeyModifier.SHIFT), value.uppercase(Locale.ROOT)))
+            )
         } + KeyDefinition(KeyId("space"), "Space", KeyAction.Space)
-        row("alphabetic", RowKind.ALPHABETIC, alpha)
-        row("controls", RowKind.CONTROL, listOf(
+        addRow("alphabetic", RowKind.ALPHABETIC, alphabetic)
+
+        val symbolValues = listOf("!", "@", "$", "&", "*", "'", "\"", ";", ",", ".", "<", ">",
+            "[", "]", "{", "}", "\\", "|", "^")
+        symbolValues.chunked(10).forEachIndexed { index, values ->
+            addRow("symbols.$index", RowKind.SYMBOLS, values.mapIndexed { symbolIndex, symbol ->
+                val keyIndex = index * 10 + symbolIndex
+                KeyDefinition(KeyId("symbol.$keyIndex"), symbol, KeyAction.TextInput(symbol))
+            })
+        }
+
+        addRow("controls", RowKind.CONTROL, listOf(
             KeyDefinition(KeyId("shift"), "⇧", KeyAction.Shift),
-            KeyDefinition(KeyId("symbols"), "?123", KeyAction.SwitchSymbols),
+            KeyDefinition(KeyId("symbols"), if (symbolsMode) "ABC" else "?123", KeyAction.SwitchSymbols),
             KeyDefinition(KeyId("backspace"), "⌫", KeyAction.Backspace),
             KeyDefinition(KeyId("enter"), "↵", KeyAction.Enter)
         ))
@@ -147,8 +244,13 @@ class NonceInputMethodService : InputMethodService() {
         setAllCaps(false)
         setPadding(dp(1), 0, dp(1), 0)
         setOnClickListener { action() }
+        contentDescription = label
     }
+
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
-    private fun matchWrap() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+    private fun matchWrap() = LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT
+    )
     private fun weighted() = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
 }
