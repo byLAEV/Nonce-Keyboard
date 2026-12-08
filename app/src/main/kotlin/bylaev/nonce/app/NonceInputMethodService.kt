@@ -124,16 +124,16 @@ class NonceInputMethodService : InputMethodService() {
                 shifted = false
             }
             KeyAction.Backspace -> {
-                val selected = connection.getSelectedText(0)?.toString().orEmpty()
-                if (selected.isNotEmpty()) {
-                    connection.commitText("", 1)
-                } else if (android.os.Build.VERSION.SDK_INT >= 24) {
-                    connection.deleteSurroundingTextInCodePoints(1, 0)
-                } else {
-                    val before = connection.getTextBeforeCursor(2, 0)?.toString().orEmpty()
-                    val count = if (before.isEmpty()) 0 else Character.charCount(before.codePointBefore(before.length))
-                    if (count > 0) connection.deleteSurroundingText(count, 0)
-                }
+                // Delegate deletion to the target editor. Do not read selected or
+                // surrounding text (which could contain passwords or other secrets).
+                connection.sendKeyEvent(android.view.KeyEvent(
+                    android.view.KeyEvent.ACTION_DOWN,
+                    android.view.KeyEvent.KEYCODE_DEL
+                ))
+                connection.sendKeyEvent(android.view.KeyEvent(
+                    android.view.KeyEvent.ACTION_UP,
+                    android.view.KeyEvent.KEYCODE_DEL
+                ))
             }
             KeyAction.Enter -> performEnterAction(connection)
             KeyAction.Shift -> shifted = !shifted
