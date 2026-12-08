@@ -41,7 +41,18 @@ CI run #47722079718 passed documentation validation, Kotlin core tests and Andro
 This is a visual prototype, not an Android IME or a daily-use keyboard release. No text entry into other applications, persistence/settings, theme engine, animation or Linux input backend has been implemented. Linux toolkit selection remains Stage 7. Next: install and inspect the published APK on an emulator/device; verify visual sizing/accessibility/Space placement; implement and test a dedicated semantic input-event adapter; and verify session behavior across Activity lifecycle events before closing Issue #11.
 
 ## Stage 5 — Local configuration
-Implement Nonce on/off, normal reset, local persistence and safe defaults. Never store typed text.
+**Status: In progress.** Branch `stage5-local-settings`.
+- [x] Add a dedicated SharedPreferences-backed settings store for the Nonce enabled flag; no typed text or key history is exposed or stored.
+- [x] Safe default: Nonce disabled when the preference is missing.
+- [x] Persist the user's Nonce on/off choice.
+- [x] Reset local preference to conventional mode.
+- [x] Connect persisted preference to prototype startup, mode toggle and reset controls.
+- [ ] Add/complete automated settings tests and run CI.
+- [ ] Confirm settings survive app restart on the installed device.
+- [ ] Confirm reset returns to NORMAL and remains NORMAL after restart.
+- [ ] Update release/build instructions and close Stage 5 issue after acceptance.
+
+Privacy boundary: settings contain only the Nonce enabled boolean. They do not store typed text, keystrokes, passwords, or input history.
 
 ## Stage 6 — Android implementation
 Implement Android IME service, lifecycle, text insertion and shared-core integration. Test with multiple applications.
