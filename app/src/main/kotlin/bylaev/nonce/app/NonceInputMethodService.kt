@@ -26,11 +26,13 @@ class NonceInputMethodService : InputMethodService() {
     private var shifted = false
     private var symbolsMode = false
     private var status: TextView? = null
+    private var activeMode: LayoutMode = LayoutMode.NORMAL
 
     override fun onCreate() {
         super.onCreate()
         settings = NonceSettingsStore(this)
-        session = newSession(if (settings.isNonceEnabled()) LayoutMode.NONCE else LayoutMode.NORMAL)
+        activeMode = if (settings.isNonceEnabled()) LayoutMode.NONCE else LayoutMode.NORMAL
+        session = newSession(activeMode)
     }
 
     override fun onCreateInputView(): View {
