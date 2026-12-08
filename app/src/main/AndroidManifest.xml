@@ -8,6 +8,11 @@
             android:label="Nonce Keyboard settings"
             android:exported="true" />
         <activity
+            android:name=".ImeTestActivity"
+            android:label="Nonce IME test"
+            android:exported="true"
+            android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
+        <activity
             android:name=".MainActivity"
             android:exported="true">
             <intent-filter>
