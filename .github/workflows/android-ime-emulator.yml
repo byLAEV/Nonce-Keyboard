@@ -1,0 +1,80 @@
+name: Android IME Remote Device Tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "core/**"
+      - ".github/workflows/android-ime-emulator.yml"
+      - "gradle/**"
+      - "*.gradle.kts"
+  push:
+    branches: ["stage6-android-ime"]
+    paths:
+      - "app/**"
+      - "core/**"
+      - ".github/workflows/android-ime-emulator.yml"
+      - "gradle/**"
+      - "*.gradle.kts"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-emulator-ime:
+    name: Install, enable and select IME on remote Android Emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build APK
+        run: ./gradlew :app:assembleDebug
+
+      - name: Run Android Emulator IME smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            set -euxo pipefail
+            APK="app/build/outputs/apk/debug/app-debug.apk"
+            test -s "$APK"
+            adb install -r "$APK"
+
+            IME_ID="bylaev.nonce.keyboard/bylaev.nonce.app.NonceInputMethodService"
+            adb shell ime list -s | tr -d '\r' | grep -F "$IME_ID"
+
+            adb shell ime enable "$IME_ID"
+            adb shell ime set "$IME_ID"
+
+            adb shell dumpsys input_method > /tmp/input-method.txt
+            grep -F "$IME_ID" /tmp/input-method.txt
+
+            # Android must resolve and launch the settings screen declared by IME metadata.
+            adb shell am start -W -n "bylaev.nonce.keyboard/bylaev.nonce.app.ImeSettingsActivity"
+
+            # Save diagnostics as job output on failure.
+            adb shell dumpsys input_method | grep -E "mCurId|mSelectedMethodId|mInputShown|mShowRequested" || true
+            adb shell pm path bylaev.nonce.keyboard
+
+      - name: Upload APK and emulator diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nonce-android-ime-emulator-test
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: warn
+          retention-days: 14
