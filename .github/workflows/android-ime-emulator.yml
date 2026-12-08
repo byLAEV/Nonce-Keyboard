@@ -140,11 +140,20 @@ jobs:
           grep -Fx "nonce-api30" remote-ime-results/available-avds.txt
 
           if [ -e /dev/kvm ]; then
+            if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+              echo "KVM device exists but runner lacks permissions; granting access for this job"
+              sudo chmod 666 /dev/kvm
+            fi
+          fi
+
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
             ACCEL=on
-            echo "KVM device detected; enabling emulator acceleration"
+            echo "KVM is accessible; enabling hardware acceleration"
           else
-            ACCEL=off
-            echo "KVM device unavailable; using software emulation"
+            echo "KVM is unavailable or inaccessible; x86_64 Android emulator cannot boot without hardware acceleration"
+            ls -l /dev/kvm || true
+            id
+            exit 1
           fi
 
           nohup emulator -avd nonce-api30 \
