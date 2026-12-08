@@ -64,6 +64,26 @@ class NonceInputMethodService : InputMethodService() {
         return root
     }
 
+    override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
+        super.onStartInputView(info, restarting)
+        shifted = false
+        symbolsMode = false
+        // Android calls this when the IME view is about to become visible.
+        // Refresh after the input view is attached to the IME window.
+        renderKeyboard()
+        keyboardRoot?.requestLayout()
+        keyboardRoot?.invalidate()
+    }
+
+    override fun onWindowShown() {
+        super.onWindowShown()
+        // Some device IME implementations recreate/show the window separately
+        // from input startup. Re-render on the actual window-show lifecycle too.
+        renderKeyboard()
+        keyboardRoot?.requestLayout()
+        keyboardRoot?.invalidate()
+    }
+
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
         shifted = false
