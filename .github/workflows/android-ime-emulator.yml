@@ -205,15 +205,19 @@ jobs:
           mkdir -p remote-ime-results
           adb -s "$DEVICE" install -r "$APK" | tee remote-ime-results/install.txt
 
-          # dumpsys is the authoritative registration check on this Android image.
-          adb -s "$DEVICE" shell dumpsys input_method > remote-ime-results/input-method-registered.txt
-          grep -F "$IME_ID" remote-ime-results/input-method-registered.txt
+          # Verify the declared service in PackageManager before enabling it.
+          PACKAGE="bylaev.nonce.keyboard"
+          SERVICE_CLASS="bylaev.nonce.app.NonceInputMethodService"
+          adb -s "$DEVICE" shell dumpsys package "$PACKAGE" > remote-ime-results/package-before-enable.txt
+          grep -F "$SERVICE_CLASS" remote-ime-results/package-before-enable.txt
+          grep -F "android.permission.BIND_INPUT_METHOD" remote-ime-results/package-before-enable.txt
 
           adb -s "$DEVICE" shell ime enable "$IME_ID" | tee remote-ime-results/ime-enable.txt
           adb -s "$DEVICE" shell ime list -s | tr -d '\r' | tee remote-ime-results/ime-list-enabled.txt
           grep -Fx "$IME_ID" remote-ime-results/ime-list-enabled.txt
           adb -s "$DEVICE" shell ime set "$IME_ID" | tee remote-ime-results/ime-set.txt
 
+          # Confirm selection from the IME manager after enabling and selecting.
           adb -s "$DEVICE" shell dumpsys input_method > remote-ime-results/input-method-selected.txt
           grep -F "$IME_ID" remote-ime-results/input-method-selected.txt
 
@@ -259,7 +263,13 @@ jobs:
           sleep 1
           adb -s "$DEVICE" shell uiautomator dump /sdcard/nonce-settings-after.xml
           adb -s "$DEVICE" pull /sdcard/nonce-settings-after.xml remote-ime-results/settings-after.xml
-          grep -E 'text="Activar distribución Nonce"[^>]*checked="true"|checked="true"[^>]*text="Activar distribución Nonce"' remote-ime-results/settings-after.xml
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          root=ET.parse("remote-ime-results/settings-after.xml").getroot()
+          if not any("Activar distribución Nonce" in n.attrib.get("text","") and n.attrib.get("checked")=="true" for n in root.iter("node")):
+              raise SystemExit("Nonce layout setting did not become checked")
+          print("PASS: Nonce distribution preference is enabled")
+          PY
 
           adb -s "$DEVICE" shell am start -W -n "bylaev.nonce.keyboard/bylaev.nonce.app.ImeTestActivity" | tee remote-ime-results/test-activity-launch.txt
           sleep 3
