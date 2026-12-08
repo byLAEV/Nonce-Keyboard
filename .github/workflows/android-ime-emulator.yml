@@ -205,20 +205,61 @@ jobs:
           mkdir -p remote-ime-results
           adb -s "$DEVICE" install -r "$APK" | tee remote-ime-results/install.txt
 
-          # -a is required here: without it, Android lists only IMEs already enabled.
-          adb -s "$DEVICE" shell ime list -a -s | tr -d '\r' | tee remote-ime-results/ime-list-all.txt
-          grep -F "$IME_ID" remote-ime-results/ime-list-all.txt
+          # dumpsys is the authoritative registration check on this Android image.
+          adb -s "$DEVICE" shell dumpsys input_method > remote-ime-results/input-method-registered.txt
+          grep -F "$IME_ID" remote-ime-results/input-method-registered.txt
 
-          adb -s "$DEVICE" shell ime enable "$IME_ID"
+          adb -s "$DEVICE" shell ime enable "$IME_ID" | tee remote-ime-results/ime-enable.txt
           adb -s "$DEVICE" shell ime list -s | tr -d '\r' | tee remote-ime-results/ime-list-enabled.txt
-          grep -F "$IME_ID" remote-ime-results/ime-list-enabled.txt
-          adb -s "$DEVICE" shell ime set "$IME_ID"
+          grep -Fx "$IME_ID" remote-ime-results/ime-list-enabled.txt
+          adb -s "$DEVICE" shell ime set "$IME_ID" | tee remote-ime-results/ime-set.txt
 
           adb -s "$DEVICE" shell dumpsys input_method > remote-ime-results/input-method-selected.txt
           grep -F "$IME_ID" remote-ime-results/input-method-selected.txt
 
+          # Open settings and explicitly turn on the Nonce layout preference.
           adb -s "$DEVICE" shell am start -W -n "bylaev.nonce.keyboard/bylaev.nonce.app.ImeSettingsActivity" | tee remote-ime-results/settings-launch.txt
           sleep 2
+          adb -s "$DEVICE" shell uiautomator dump /sdcard/nonce-settings.xml
+          adb -s "$DEVICE" pull /sdcard/nonce-settings.xml remote-ime-results/settings-before.xml
+          python3 - <<'PY'
+          import re, xml.etree.ElementTree as ET
+          root=ET.parse("remote-ime-results/settings-before.xml").getroot()
+          target=None
+          for node in root.iter("node"):
+              if node.attrib.get("class") in ("android.widget.Switch","android.widget.ToggleButton") and "Activar distribución Nonce" in node.attrib.get("text",""):
+                  target=node
+                  break
+          if target is None:
+              raise SystemExit("Nonce settings switch not found")
+          if target.attrib.get("checked") != "true":
+              bounds=list(map(int,re.findall(r"\d+",target.attrib["bounds"])))
+              print((bounds[0]+bounds[2])//2,(bounds[1]+bounds[3])//2)
+          else:
+              print("ALREADY_ENABLED")
+          PY
+          read -r SWITCH_X SWITCH_Y < <(python3 - <<'PY'
+          import re, xml.etree.ElementTree as ET
+          root=ET.parse("remote-ime-results/settings-before.xml").getroot()
+          for node in root.iter("node"):
+              if node.attrib.get("class") in ("android.widget.Switch","android.widget.ToggleButton") and "Activar distribución Nonce" in node.attrib.get("text",""):
+                  if node.attrib.get("checked")=="true":
+                      print("0 0")
+                  else:
+                      b=list(map(int,re.findall(r"\d+",node.attrib["bounds"])))
+                      print((b[0]+b[2])//2,(b[1]+b[3])//2)
+                  break
+          else:
+              raise SystemExit("Nonce settings switch not found")
+          PY
+          )
+          if [ "$SWITCH_X" != "0" ]; then
+            adb -s "$DEVICE" shell input tap "$SWITCH_X" "$SWITCH_Y"
+          fi
+          sleep 1
+          adb -s "$DEVICE" shell uiautomator dump /sdcard/nonce-settings-after.xml
+          adb -s "$DEVICE" pull /sdcard/nonce-settings-after.xml remote-ime-results/settings-after.xml
+          grep -E 'text="Activar distribución Nonce"[^>]*checked="true"|checked="true"[^>]*text="Activar distribución Nonce"' remote-ime-results/settings-after.xml
 
           adb -s "$DEVICE" shell am start -W -n "bylaev.nonce.keyboard/bylaev.nonce.app.ImeTestActivity" | tee remote-ime-results/test-activity-launch.txt
           sleep 3
