@@ -193,8 +193,19 @@ class NonceInputMethodService : InputMethodService() {
         connection.commitText("\n", 1)
     }
 
+    private fun refreshModeFromSettings() {
+        val requestedMode = if (settings.isNonceEnabled()) LayoutMode.NONCE else LayoutMode.NORMAL
+        if (requestedMode != activeMode) {
+            activeMode = requestedMode
+            session = newSession(requestedMode)
+            shifted = false
+            symbolsMode = false
+        }
+    }
+
     private fun setMode(mode: LayoutMode) {
         settings.setNonceEnabled(mode == LayoutMode.NONCE)
+        activeMode = mode
         session = newSession(mode)
         shifted = false
         symbolsMode = false
