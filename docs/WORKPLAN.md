@@ -1,6 +1,6 @@
 # Development Workplan — Nonce Keyboard byLAEV
 
-**Version:** 1.6  
+**Version:** 1.7  
 **Owner and designer:** LAEV  
 **Current phase:** Phase 1 — Independent keyboard  
 **MetaMask:** Phase 2 only, after Phase 1 acceptance.
@@ -58,7 +58,7 @@ Privacy boundary: settings contain only the Nonce enabled boolean. They do not s
 **Status: In progress.** PR #17 (`stage6-android-ime`) contains the Android `InputMethodService`, manifest registration, direct `InputConnection` text insertion, Backspace, Space, Shift, symbols layer, editor-action-aware Enter, Nonce/Normal switching and manual regeneration. The initial CI failure was caused by invalid `currentInputView` references. The fix stores the actual root view and re-renders through that reference. The updated CI run #48063846665 is being validated; do not merge or publish a Stage 6 release until all jobs pass. Physical-device validation is required and cannot be represented by CI compilation alone.
 
 ## Stage 7 — Linux implementation
-**Next stage; not started.** Select a minimal desktop UI/input backend. Evaluate X11 and Wayland separately, document the exact supported environments and unsupported cases, and preserve the platform-neutral Kotlin core. Do not assume X11 and Wayland share the same input injection model. Begin with a documented backend comparison and a small installable proof of concept.
+**Started: research and issue definition. Implementation not yet started.** Issue #18 tracks the work. Preliminary comparison is recorded in [docs/LINUX_BACKEND_RESEARCH.md](LINUX_BACKEND_RESEARCH.md). Compare IBus and Fcitx 5 as framework-backed input-method paths and distinguish them from X11/Wayland virtual-keyboard injection. Keep the Kotlin core platform-neutral, choose the first backend only after a demonstrable bridge and reproducible environment exist, and scope support to tested desktop/compositor/toolkit combinations. The installable proof of concept and real application tests remain outstanding.
 
 ## Stage 8 — Termux/LinDesk compatibility
 Test exact graphical session, rendering, permissions, focus and key behavior in each target environment.
