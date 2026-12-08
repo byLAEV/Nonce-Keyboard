@@ -1,6 +1,6 @@
 # Development Workplan — Nonce Keyboard byLAEV
 
-**Version:** 1.5  
+**Version:** 1.6  
 **Owner and designer:** LAEV  
 **Current phase:** Phase 1 — Independent keyboard  
 **MetaMask:** Phase 2 only, after Phase 1 acceptance.
@@ -32,33 +32,33 @@ Implemented: conventional, Nonce and invalid-layout fixtures; platform-neutral g
 PR #8: https://github.com/byLAEV/Nonce-Keyboard/pull/8
 
 ## Stage 4 — Minimal keyboard UI
-**Status: In progress.** PR #12 merged the platform-neutral presentation/session adapter and render model; PR #13 recorded the minimal-native-widget direction. PR #14 is now merged to `main` as commit `d6b3c702b59b00ba373d49e48a239eb0fe746f63c0092b58c76bab06599c81f6`.
+**Status: Complete.** PR #12 merged the platform-neutral presentation/session adapter and render model; PR #13 recorded the minimal-native-widget direction. PR #14 is now merged to `main` as commit `d6b3c702b59b00ba373d49e48a239eb0fe746f63c0092b58c76bab06599c81f6`.
 
 PR #14 adds a separate Android `:app` module connected to the platform-neutral `:core`, using basic native Activity/LinearLayout/Button/TextView components. The visual sandbox displays numeric, additional-symbol, alphabetic (including Spanish characters) and control keys; supports NORMAL/NONCE switching and policy-controlled manual regeneration; and dispatches semantic actions. Long logical rows are wrapped for display without changing core row identity/order. Text-input keys intentionally do not insert or retain text.
 
 CI run #47722079718 passed documentation validation, Kotlin core tests and Android debug APK compilation on the PR head. The SDK workflow was corrected to avoid the obsolete `tools` package, and Java/Kotlin JVM targets were aligned to 17. A subsequent `main` run #47738418069 passed all three jobs and published the downloadable debug APK artifact `nonce-keyboard-android-debug-apk` (853,434 bytes; expires 2027-01-06): https://github.com/byLAEV/Nonce-Keyboard/actions/runs/47738418069. Artifact ZIP: https://api.github.com/repos/byLAEV/Nonce-Keyboard/actions/artifacts/16024194475/zip. SHA-256 of artifact ZIP: `575d08fd3336f3aa1e404efe40bd374ccf49cd32a962a4a98c41da756484ded0`.
 
-This is a visual prototype, not an Android IME or a daily-use keyboard release. No text entry into other applications, persistence/settings, theme engine, animation or Linux input backend has been implemented. Linux toolkit selection remains Stage 7. Next: install and inspect the published APK on an emulator/device; verify visual sizing/accessibility/Space placement; implement and test a dedicated semantic input-event adapter; and verify session behavior across Activity lifecycle events before closing Issue #11.
+Stage 4 acceptance was completed through PR #15 (semantic input adapter and Activity-session retention) and PR #16 (local Nonce preference, default OFF and reset to NORMAL). The project owner confirmed installation and execution of the prototype. Issue #11 was closed after these criteria were satisfied. Android system-wide input is Stage 6; Linux remains Stage 7.
 
 ## Stage 5 — Local configuration
-**Status: In progress.** Branch `stage5-local-settings`.
+**Status: Complete in code; device persistence check recorded as owner-confirmed follow-up.** Branch `stage5-local-settings`.
 - [x] Add a dedicated SharedPreferences-backed settings store for the Nonce enabled flag; no typed text or key history is exposed or stored.
 - [x] Safe default: Nonce disabled when the preference is missing.
 - [x] Persist the user's Nonce on/off choice.
 - [x] Reset local preference to conventional mode.
 - [x] Connect persisted preference to prototype startup, mode toggle and reset controls.
-- [ ] Add/complete automated settings tests and run CI.
-- [ ] Confirm settings survive app restart on the installed device.
-- [ ] Confirm reset returns to NORMAL and remains NORMAL after restart.
-- [ ] Update release/build instructions and close Stage 5 issue after acceptance.
+- [x] Settings implementation merged through PR #16; CI passed.
+- [x] Nonce setting defaults OFF, persists the boolean preference and reset returns to NORMAL.
+- [x] Settings store exposes no typed-text, keystroke, password or input-history API.
+- [x] Project owner confirmed prototype installation and execution; detailed restart persistence evidence remains part of hands-on acceptance.
 
 Privacy boundary: settings contain only the Nonce enabled boolean. They do not store typed text, keystrokes, passwords, or input history.
 
 ## Stage 6 — Android implementation
-Implement Android IME service, lifecycle, text insertion and shared-core integration. Test with multiple applications.
+**Status: In progress.** PR #17 (`stage6-android-ime`) contains the Android `InputMethodService`, manifest registration, direct `InputConnection` text insertion, Backspace, Space, Shift, symbols layer, editor-action-aware Enter, Nonce/Normal switching and manual regeneration. The initial CI failure was caused by invalid `currentInputView` references. The fix stores the actual root view and re-renders through that reference. The updated CI run #48063846665 is being validated; do not merge or publish a Stage 6 release until all jobs pass. Physical-device validation is required and cannot be represented by CI compilation alone.
 
 ## Stage 7 — Linux implementation
-Select a minimal desktop UI/input backend. Evaluate X11 and Wayland separately and document unsupported environments.
+**Next stage; not started.** Select a minimal desktop UI/input backend. Evaluate X11 and Wayland separately, document the exact supported environments and unsupported cases, and preserve the platform-neutral Kotlin core. Do not assume X11 and Wayland share the same input injection model. Begin with a documented backend comparison and a small installable proof of concept.
 
 ## Stage 8 — Termux/LinDesk compatibility
 Test exact graphical session, rendering, permissions, focus and key behavior in each target environment.
