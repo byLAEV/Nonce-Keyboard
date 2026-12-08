@@ -68,6 +68,7 @@ class NonceInputMethodService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        refreshModeFromSettings()
         shifted = false
         symbolsMode = false
         // Android calls this when the IME view is about to become visible.
