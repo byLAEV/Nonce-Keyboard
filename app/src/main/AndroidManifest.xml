@@ -4,6 +4,10 @@
         android:label="Nonce Keyboard Prototype"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
+            android:name=".ImeSettingsActivity"
+            android:label="Nonce Keyboard settings"
+            android:exported="true" />
+        <activity
             android:name=".MainActivity"
             android:exported="true">
             <intent-filter>
@@ -11,7 +15,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-            <service
+        <service
             android:name=".NonceInputMethodService"
             android:label="Nonce Keyboard"
             android:permission="android.permission.BIND_INPUT_METHOD"
