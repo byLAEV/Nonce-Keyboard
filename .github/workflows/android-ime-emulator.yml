@@ -1,0 +1,410 @@
+name: Android IME Remote Device Tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "core/**"
+      - ".github/workflows/android-ime-emulator.yml"
+      - "gradle/**"
+      - "*.gradle.kts"
+  push:
+    branches: ["stage6-android-ime"]
+    paths:
+      - "app/**"
+      - "core/**"
+      - ".github/workflows/android-ime-emulator.yml"
+      - "gradle/**"
+      - "*.gradle.kts"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-unit-tests:
+    name: Build APK and run JVM tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download source archive
+        env:
+          SOURCE_REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          set -euxo pipefail
+          curl --fail --location --retry 3 \
+            "https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/${SOURCE_REF}" \
+            --output source.tar.gz
+          tar -xzf source.tar.gz --strip-components=1 -C "${GITHUB_WORKSPACE}"
+          test -f gradlew
+          chmod +x gradlew
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle dependency cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run core JVM tests
+        run: ./gradlew :core:test
+
+      - name: Build debug APK
+        run: ./gradlew :app:assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: nonce-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  android-emulator-ime:
+    name: Boot Android directly and test Nonce IME
+    runs-on: ubuntu-latest
+    needs: build-and-unit-tests
+    timeout-minutes: 35
+    steps:
+      - name: Download source archive
+        env:
+          SOURCE_REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          set -euxo pipefail
+          curl --fail --location --retry 3 \
+            "https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/${SOURCE_REF}" \
+            --output source.tar.gz
+          tar -xzf source.tar.gz --strip-components=1 -C "${GITHUB_WORKSPACE}"
+          test -f gradlew
+          chmod +x gradlew
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download APK built and tested in the first job
+        uses: actions/download-artifact@v4
+        with:
+          name: nonce-debug-apk
+          path: app/build/outputs/apk/debug
+
+      - name: Configure preinstalled Android SDK
+        run: |
+          set -euxo pipefail
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          test -d "$SDK_ROOT"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/emulator" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          export ANDROID_HOME="$SDK_ROOT"
+          export PATH="$SDK_ROOT/platform-tools:$SDK_ROOT/emulator:$SDK_ROOT/cmdline-tools/latest/bin:$PATH"
+          sdkmanager --version
+          adb version
+
+      - name: Install emulator and API 30 system image
+        run: |
+          set -euxo pipefail
+          set +o pipefail
+          yes | sdkmanager --licenses
+          set -o pipefail
+          sdkmanager --install \
+            "platform-tools" \
+            "emulator" \
+            "platforms;android-30" \
+            "system-images;android-30;google_apis;x86_64"
+
+      - name: Create Android Virtual Device
+        run: |
+          set -euxo pipefail
+          AVD_ROOT="$RUNNER_TEMP/android-avd"
+          mkdir -p "$AVD_ROOT"
+          echo "ANDROID_AVD_HOME=$AVD_ROOT" >> "$GITHUB_ENV"
+          export ANDROID_AVD_HOME="$AVD_ROOT"
+          echo "no" | avdmanager create avd \
+            --name nonce-api30 \
+            --package "system-images;android-30;google_apis;x86_64" \
+            --device "pixel_2"
+          test -f "$ANDROID_AVD_HOME/nonce-api30.ini"
+          find "$ANDROID_AVD_HOME" -maxdepth 2 -type f -print
+          emulator -list-avds
+
+      - name: Verify downloaded APK exists
+        run: |
+          set -euxo pipefail
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          sha256sum app/build/outputs/apk/debug/app-debug.apk | tee remote-ime-results-apk-sha256.txt
+
+      - name: Start emulator directly and wait for Android boot
+        id: emulator
+        timeout-minutes: 20
+        run: |
+          set -euxo pipefail
+          mkdir -p remote-ime-results
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/android-avd"
+          test -f "$ANDROID_AVD_HOME/nonce-api30.ini"
+          emulator -list-avds | tee remote-ime-results/available-avds.txt
+          grep -Fx "nonce-api30" remote-ime-results/available-avds.txt
+
+          if [ -e /dev/kvm ]; then
+            if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+              echo "KVM device exists but runner lacks permissions; granting access for this job"
+              sudo chmod 666 /dev/kvm
+            fi
+          fi
+
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+            ACCEL=on
+            echo "KVM is accessible; enabling hardware acceleration"
+          else
+            echo "KVM is unavailable or inaccessible; x86_64 Android emulator cannot boot without hardware acceleration"
+            ls -l /dev/kvm || true
+            id
+            exit 1
+          fi
+
+          nohup emulator -avd nonce-api30 \
+            -no-window \
+            -gpu swiftshader_indirect \
+            -no-snapshot \
+            -noaudio \
+            -no-boot-anim \
+            -camera-back none \
+            -camera-front none \
+            -accel "${ACCEL}" \
+            -verbose > remote-ime-results/emulator.log 2>&1 &
+          echo $! > remote-ime-results/emulator.pid
+
+          adb start-server
+          BOOTED=0
+          for attempt in $(seq 1 180); do
+            if adb devices | grep -qE '^emulator-[0-9]+[[:space:]]+device$'; then
+              DEVICE="$(adb devices | awk '/^emulator-[0-9]+[[:space:]]+device$/{print $1; exit}')"
+              if [ "$(adb -s "$DEVICE" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
+                BOOTED=1
+                echo "Android boot completed on $DEVICE"
+                echo "device=$DEVICE" >> "$GITHUB_OUTPUT"
+                break
+              fi
+            fi
+            sleep 5
+          done
+
+          if [ "$BOOTED" -ne 1 ]; then
+            adb devices -l | tee remote-ime-results/adb-devices.txt || true
+            tail -n 250 remote-ime-results/emulator.log || true
+            echo "Android emulator did not complete boot within 15 minutes"
+            exit 1
+          fi
+
+          adb -s "$DEVICE" shell settings put global window_animation_scale 0
+          adb -s "$DEVICE" shell settings put global transition_animation_scale 0
+          adb -s "$DEVICE" shell settings put global animator_duration_scale 0
+
+      - name: Install APK and verify Nonce IME
+        run: |
+          set -euxo pipefail
+          DEVICE="${{ steps.emulator.outputs.device }}"
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          IME_ID="bylaev.nonce.keyboard/bylaev.nonce.app.NonceInputMethodService"
+
+          test -s "$APK"
+          mkdir -p remote-ime-results
+          adb -s "$DEVICE" install -r "$APK" | tee remote-ime-results/install.txt
+
+          # Control experiment: verify the emulator's preinstalled LatinIME first.
+          CONTROL_IME="com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME"
+          adb -s "$DEVICE" shell ime list -a -s | tr -d '\r' | tee remote-ime-results/ime-list-all-before.txt
+          grep -Fx "$CONTROL_IME" remote-ime-results/ime-list-all-before.txt
+          adb -s "$DEVICE" shell ime enable "$CONTROL_IME" | tee remote-ime-results/control-ime-enable.txt
+          adb -s "$DEVICE" shell ime set "$CONTROL_IME" | tee remote-ime-results/control-ime-set.txt
+          adb -s "$DEVICE" shell am force-stop bylaev.nonce.keyboard || true
+          adb -s "$DEVICE" shell am start -W -n "bylaev.nonce.keyboard/bylaev.nonce.app.ImeTestActivity" | tee remote-ime-results/control-test-activity.txt
+          sleep 3
+          adb -s "$DEVICE" shell dumpsys input_method > remote-ime-results/control-input-method.txt
+          grep -F "$CONTROL_IME" remote-ime-results/control-input-method.txt
+          adb -s "$DEVICE" shell uiautomator dump /sdcard/control-ime.xml
+          adb -s "$DEVICE" pull /sdcard/control-ime.xml remote-ime-results/control-ime.xml
+          grep -E 'text="[qwertyuiopasdfghjklzxcvbnm]"' remote-ime-results/control-ime.xml
+          python3 - <<'PY'
+          import re, xml.etree.ElementTree as ET
+          root=ET.parse("remote-ime-results/control-ime.xml").getroot()
+          candidates=[]
+          for n in root.iter("node"):
+              t=n.attrib.get("text","").lower()
+              if len(t)==1 and t in "qwertyuiopasdfghjklzxcvbnm":
+                  bounds=list(map(int,re.findall(r"\d+",n.attrib.get("bounds",""))))
+                  if len(bounds)==4: candidates.append((t,bounds))
+          if not candidates: raise SystemExit("Control LatinIME did not expose a tappable letter key")
+          t,b=candidates[0]
+          print(t,(b[0]+b[2])//2,(b[1]+b[3])//2)
+          PY
+          read CONTROL_KEY CONTROL_X CONTROL_Y < <(python3 - <<'PY'
+          import re, xml.etree.ElementTree as ET
+          root=ET.parse("remote-ime-results/control-ime.xml").getroot()
+          for n in root.iter("node"):
+              t=n.attrib.get("text","").lower()
+              if len(t)==1 and t in "qwertyuiopasdfghjklzxcvbnm":
+                  b=list(map(int,re.findall(r"\d+",n.attrib.get("bounds",""))))
+                  if len(b)==4:
+                      print(t,(b[0]+b[2])//2,(b[1]+b[3])//2); break
+          PY
+          )
+          adb -s "$DEVICE" shell input tap "$CONTROL_X" "$CONTROL_Y"
+          sleep 1
+          adb -s "$DEVICE" shell uiautomator dump /sdcard/control-after.xml
+          adb -s "$DEVICE" pull /sdcard/control-after.xml remote-ime-results/control-after.xml
+          grep -F "$CONTROL_KEY" remote-ime-results/control-after.xml
+          echo "PASS: preinstalled LatinIME rendered a key and inserted text" | tee remote-ime-results/control-ime-result.txt
+
+          # Verify the declared service in PackageManager before enabling it.
+          PACKAGE="bylaev.nonce.keyboard"
+          SERVICE_CLASS="bylaev.nonce.app.NonceInputMethodService"
+          adb -s "$DEVICE" shell dumpsys package "$PACKAGE" > remote-ime-results/package-before-enable.txt
+          grep -F "$SERVICE_CLASS" remote-ime-results/package-before-enable.txt
+          grep -F "android.permission.BIND_INPUT_METHOD" remote-ime-results/package-before-enable.txt
+
+          adb -s "$DEVICE" shell ime enable "$IME_ID" | tee remote-ime-results/ime-enable.txt
+          adb -s "$DEVICE" shell ime list -s | tr -d '\r' | tee remote-ime-results/ime-list-enabled.txt
+          grep -Fx "$IME_ID" remote-ime-results/ime-list-enabled.txt
+          adb -s "$DEVICE" shell ime set "$IME_ID" | tee remote-ime-results/ime-set.txt
+
+          # Confirm selection from the IME manager after enabling and selecting.
+          adb -s "$DEVICE" shell dumpsys input_method > remote-ime-results/input-method-selected.txt
+          grep -F "$IME_ID" remote-ime-results/input-method-selected.txt
+
+          # Open settings and explicitly turn on the Nonce layout preference.
+          adb -s "$DEVICE" shell am start -W -n "bylaev.nonce.keyboard/bylaev.nonce.app.ImeSettingsActivity" | tee remote-ime-results/settings-launch.txt
+          sleep 2
+          adb -s "$DEVICE" shell uiautomator dump /sdcard/nonce-settings.xml
+          adb -s "$DEVICE" pull /sdcard/nonce-settings.xml remote-ime-results/settings-before.xml
+          python3 - <<'PY'
+          import re, xml.etree.ElementTree as ET
+          root=ET.parse("remote-ime-results/settings-before.xml").getroot()
+          target=None
+          for node in root.iter("node"):
+              if node.attrib.get("class") in ("android.widget.Switch","android.widget.ToggleButton") and "Activar distribución Nonce" in node.attrib.get("text",""):
+                  target=node
+                  break
+          if target is None:
+              raise SystemExit("Nonce settings switch not found")
+          if target.attrib.get("checked") != "true":
+              bounds=list(map(int,re.findall(r"\d+",target.attrib["bounds"])))
+              print((bounds[0]+bounds[2])//2,(bounds[1]+bounds[3])//2)
+          else:
+              print("ALREADY_ENABLED")
+          PY
+          read -r SWITCH_X SWITCH_Y < <(python3 - <<'PY'
+          import re, xml.etree.ElementTree as ET
+          root=ET.parse("remote-ime-results/settings-before.xml").getroot()
+          for node in root.iter("node"):
+              if node.attrib.get("class") in ("android.widget.Switch","android.widget.ToggleButton") and "Activar distribución Nonce" in node.attrib.get("text",""):
+                  if node.attrib.get("checked")=="true":
+                      print("0 0")
+                  else:
+                      b=list(map(int,re.findall(r"\d+",node.attrib["bounds"])))
+                      print((b[0]+b[2])//2,(b[1]+b[3])//2)
+                  break
+          else:
+              raise SystemExit("Nonce settings switch not found")
+          PY
+          )
+          if [ "$SWITCH_X" != "0" ]; then
+            adb -s "$DEVICE" shell input tap "$SWITCH_X" "$SWITCH_Y"
+          fi
+          sleep 1
+          adb -s "$DEVICE" shell uiautomator dump /sdcard/nonce-settings-after.xml
+          adb -s "$DEVICE" pull /sdcard/nonce-settings-after.xml remote-ime-results/settings-after.xml
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          root=ET.parse("remote-ime-results/settings-after.xml").getroot()
+          if not any("Activar distribución Nonce" in n.attrib.get("text","") and n.attrib.get("checked")=="true" for n in root.iter("node")):
+              raise SystemExit("Nonce layout setting did not become checked")
+          print("PASS: Nonce distribution preference is enabled")
+          PY
+
+          adb -s "$DEVICE" shell am start -W -n "bylaev.nonce.keyboard/bylaev.nonce.app.ImeTestActivity" | tee remote-ime-results/test-activity-launch.txt
+          sleep 3
+
+          adb -s "$DEVICE" shell dumpsys input_method > remote-ime-results/input-method.txt
+          grep -F "$IME_ID" remote-ime-results/input-method.txt
+          grep -E "mCurId|mSelectedMethodId|mInputShown|mShowRequested|showRequested|inputShown" remote-ime-results/input-method.txt || true
+
+          adb -s "$DEVICE" shell uiautomator dump /sdcard/window-before.xml
+          adb -s "$DEVICE" pull /sdcard/window-before.xml remote-ime-results/window-before.xml
+          grep -F "NONCE" remote-ime-results/window-before.xml
+          grep -F "IME_TEST_EDITOR" remote-ime-results/window-before.xml
+
+          python3 - <<'PY'
+          import re
+          import xml.etree.ElementTree as ET
+          root = ET.parse("remote-ime-results/window-before.xml").getroot()
+          target = None
+          for node in root.iter("node"):
+              if node.attrib.get("class") == "android.widget.Button" and node.attrib.get("text") == "a":
+                  target = node.attrib.get("bounds")
+                  break
+          if not target:
+              raise SystemExit("Visible IME button 'a' not found in UI hierarchy")
+          nums = list(map(int, re.findall(r"\d+", target)))
+          x, y = (nums[0] + nums[2]) // 2, (nums[1] + nums[3]) // 2
+          with open("remote-ime-results/key-tap.txt", "w") as f:
+              f.write(f"Tap target for rendered key a: {x},{y}\n")
+          print(x, y)
+          PY
+
+          read X Y < <(python3 - <<'PY'
+          import re, xml.etree.ElementTree as ET
+          root=ET.parse("remote-ime-results/window-before.xml").getroot()
+          for node in root.iter("node"):
+              if node.attrib.get("class")=="android.widget.Button" and node.attrib.get("text")=="a":
+                  b=list(map(int,re.findall(r"\d+",node.attrib["bounds"])))
+                  print((b[0]+b[2])//2,(b[1]+b[3])//2)
+                  break
+          PY
+          )
+          adb -s "$DEVICE" shell input tap "$X" "$Y"
+          sleep 1
+          adb -s "$DEVICE" shell uiautomator dump /sdcard/window-after.xml
+          adb -s "$DEVICE" pull /sdcard/window-after.xml remote-ime-results/window-after.xml
+
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          root=ET.parse("remote-ime-results/window-after.xml").getroot()
+          if not any(n.attrib.get("content-desc")=="IME_TEST_EDITOR" and "a" in n.attrib.get("text","") for n in root.iter("node")):
+              raise SystemExit("IME key tap did not insert text into the test editor")
+          print("PASS: rendered IME key inserted text into focused editor")
+          PY
+
+          adb -s "$DEVICE" shell pm path bylaev.nonce.keyboard | tee remote-ime-results/package-path.txt
+
+      - name: Capture Android diagnostics
+        if: always()
+        run: |
+          mkdir -p remote-ime-results
+          adb devices -l > remote-ime-results/adb-devices-final.txt 2>&1 || true
+          DEVICE="$(adb devices | awk '/^emulator-[0-9]+[[:space:]]+device$/{print $1; exit}')"
+          if [ -n "$DEVICE" ]; then
+            adb -s "$DEVICE" logcat -d -v threadtime > remote-ime-results/logcat.txt 2>&1 || true
+            adb -s "$DEVICE" shell dumpsys input_method > remote-ime-results/input-method-final.txt 2>&1 || true
+            adb -s "$DEVICE" shell dumpsys activity activities > remote-ime-results/activities.txt 2>&1 || true
+          fi
+          if [ -f remote-ime-results/emulator.log ]; then
+            tail -n 300 remote-ime-results/emulator.log > remote-ime-results/emulator-tail.txt
+          fi
+
+      - name: Upload APK and Android diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nonce-android-direct-emulator-test
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            remote-ime-results/
+          if-no-files-found: warn
+          retention-days: 14

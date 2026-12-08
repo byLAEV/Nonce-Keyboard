@@ -4,6 +4,15 @@
         android:label="Nonce Keyboard Prototype"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
+            android:name=".ImeSettingsActivity"
+            android:label="Nonce Keyboard settings"
+            android:exported="true" />
+        <activity
+            android:name=".ImeTestActivity"
+            android:label="Nonce IME test"
+            android:exported="true"
+            android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
+        <activity
             android:name=".MainActivity"
             android:exported="true">
             <intent-filter>
@@ -11,5 +20,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <service
+            android:name="bylaev.nonce.app.NonceInputMethodService"
+            android:label="Nonce Keyboard"
+            android:permission="android.permission.BIND_INPUT_METHOD"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/nonce_input_method" />
+        </service>
     </application>
 </manifest>
