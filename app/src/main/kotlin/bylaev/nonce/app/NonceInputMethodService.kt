@@ -90,6 +90,7 @@ class NonceInputMethodService : InputMethodService() {
 
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
+        refreshModeFromSettings()
         shifted = false
         symbolsMode = false
         // No editor text is read here. Sensitive fields use the same direct path;
