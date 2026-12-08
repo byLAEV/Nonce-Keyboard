@@ -43,7 +43,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        session = lastCustomNonConfigurationInstance as? KeyboardSessionController
+        session = lastNonConfigurationInstance as? KeyboardSessionController
             ?: KeyboardSessionController(
                 normalLayout = createDemoLayout(),
                 generator = NonceLayoutGenerator(SecureBoundedRandom()),
@@ -54,7 +54,7 @@ class MainActivity : Activity() {
     }
 
     /** Preserve the active keyboard session across Activity configuration changes. */
-    override fun onRetainCustomNonConfigurationInstance(): Any = session
+    override fun onRetainNonConfigurationInstance(): Any = session
 
     private fun buildScreen() {
         val root = LinearLayout(this).apply {
