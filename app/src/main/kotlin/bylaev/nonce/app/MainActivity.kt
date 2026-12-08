@@ -34,6 +34,7 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var keyboardHost: LinearLayout
     private lateinit var session: KeyboardSessionController
+    private lateinit var settingsStore: NonceSettingsStore
 
     private val config = NonceGenerationConfig(
         enabled = true,
@@ -43,12 +44,9 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        settingsStore = NonceSettingsStore(this)
         session = lastNonConfigurationInstance as? KeyboardSessionController
-            ?: KeyboardSessionController(
-                normalLayout = createDemoLayout(),
-                generator = NonceLayoutGenerator(SecureBoundedRandom()),
-                config = config
-            ).also { it.start(LayoutMode.NORMAL) }
+            ?: createSession(if (settingsStore.isNonceEnabled()) LayoutMode.NONCE else LayoutMode.NORMAL)
         buildScreen()
         renderKeyboard()
     }
@@ -81,12 +79,21 @@ class MainActivity : Activity() {
 
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         controls.addView(makeButton("NORMAL") { switchMode(LayoutMode.NORMAL) }, weighted())
-        controls.addView(makeButton("NONCE") { switchMode(LayoutMode.NONCE) }, weighted())
+        controls.addView(makeButton("Nonce ON/OFF") {
+            val enable = !settingsStore.isNonceEnabled()
+            settingsStore.setNonceEnabled(enable)
+            switchMode(if (enable) LayoutMode.NONCE else LayoutMode.NORMAL)
+        }, weighted())
         controls.addView(makeButton("Regenerate") {
             when (val result = session.regenerateManually()) {
                 is KeyboardSessionResult.Success -> renderKeyboard("Nonce layout regenerated")
                 is KeyboardSessionResult.Failure -> status.text = "Regeneration blocked: ${result.error}"
             }
+        }, weighted())
+        controls.addView(makeButton("Reset") {
+            settingsStore.resetToNormal()
+            switchMode(LayoutMode.NORMAL)
+            renderKeyboard("Local settings reset")
         }, weighted())
         root.addView(controls, matchWrap())
 
@@ -137,9 +144,29 @@ class MainActivity : Activity() {
     }
 
     private fun switchMode(mode: LayoutMode) {
-        when (val result = session.changeMode(mode)) {
-            is KeyboardSessionResult.Success -> renderKeyboard()
-            is KeyboardSessionResult.Failure -> status.text = "Mode change blocked: ${result.error}"
+        if (mode == LayoutMode.NONCE && !settingsStore.isNonceEnabled()) {
+            status.text = "Nonce is disabled in local settings"
+            return
+        }
+        session.endSession()
+        session = createSession(mode)
+        renderKeyboard()
+    }
+
+    private fun createSession(mode: LayoutMode): KeyboardSessionController {
+        val sessionConfig = config.copy(enabled = settingsStore.isNonceEnabled())
+        return KeyboardSessionController(
+            normalLayout = createDemoLayout(),
+            generator = NonceLayoutGenerator(SecureBoundedRandom()),
+            config = sessionConfig
+        ).also { controller ->
+            when (val result = controller.start(mode)) {
+                is KeyboardSessionResult.Success -> Unit
+                is KeyboardSessionResult.Failure -> {
+                    settingsStore.resetToNormal()
+                    controller.start(LayoutMode.NORMAL)
+                }
+            }
         }
     }
 
