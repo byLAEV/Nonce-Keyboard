@@ -1,6 +1,6 @@
 # Project Status — Nonce Keyboard byLAEV
 
-**Last updated:** 2026-12-07 (main CI passed; downloadable Android debug APK published)  
+**Last updated:** 2026-12-08 (Stages 4–5 documentation reconciled; Stage 6 IME PR under CI validation)  
 **Current phase:** Phase 1 — Independent keyboard  
 **Specification:** Stage 0 approved by LAEV  
 **MetaMask:** Deferred to Phase 2 after Phase 1 acceptance.
@@ -10,9 +10,10 @@
 - Stage 1: Minimal repository/build foundation complete — PR #4.
 - Stage 2: Keyboard data model complete and merged — PR #6; post-merge CI run #44 passed.
 - Stage 3: Nonce layout engine complete and merged to `main` through PR #8; current-head CI workflow #93 passed. Session lifecycle/manual regeneration remains a caller/UI integration responsibility and is scheduled for Stage 4/platform tests.
-- Stage 4: In progress. PR #12 merged the platform-neutral session/presentation adapter; PR #13 recorded the minimal-native-widget direction; PR #14 merged the minimal Android visual prototype and Android debug build CI.
-- Stage 5: Local configuration not started.
-- Stages 6–8: Android, Linux and Termux/LinDesk implementation/testing not started.
+- Stage 4: Complete. PRs #12–#16 delivered the platform-neutral presentation/session adapter, minimal Android UI, semantic input adapter and local settings. The project owner confirmed prototype installation and execution. Issue #11 closed.
+- Stage 5: Complete in code through PR #16: Nonce setting defaults OFF, persists only its boolean value and Reset restores NORMAL. CI passed; no text/history is stored by settings.
+- Stage 6: In progress in PR #17. Android `InputMethodService` implementation includes direct `InputConnection` insertion, Unicode-code-point Backspace (API 24+) with API 23 fallback, editor-action-aware Enter, symbols layer and mode controls. Initial CI failed on `currentInputView`; corrected by retaining the created root view. Updated run #48063846665 is still undergoing validation at this status update. No APK/release or device test is claimed yet.
+- Stage 7: Linux implementation is next and not started. Stage 8: Termux/LinDesk compatibility not started.
 - Stages 9–10: Phase 1 verification and release not started.
 - Stage 11: Phase 2 planning gated by formal Phase 1 acceptance.
 - Stage 12: Language catalogue and downloadable language packs specified in merged PR #9; implementation not started.
@@ -62,7 +63,7 @@ Commit: `8b155656323a81582166f59c08ee31965b6e1e12127c5107f6d0e39908b0e2de`.
 - [ ] Commercial license agreement and legal review.
 Post-merge CI run #83 completed successfully for both jobs: https://github.com/byLAEV/Nonce-Keyboard/actions/runs/47586702437.
 
-## Stage 4 — Minimal keyboard UI (in progress)
+## Stage 4 — Minimal keyboard UI (complete)
 - [x] PR #12 merged: platform-neutral presentation/session adapter and visual render model.
 - [x] PR #12 head CI workflow #98 passed before merge.
 - [x] PR #13 merged: minimal UI approach; basic native widgets preferred, subject to approval; themes and heavy dependencies deferred.
@@ -75,16 +76,39 @@ Post-merge CI run #83 completed successfully for both jobs: https://github.com/b
 - [x] APK artifact ZIP: https://api.github.com/repos/byLAEV/Nonce-Keyboard/actions/artifacts/16024194475/zip; SHA-256: `575d08fd3336f3aa1e404efe40bd374ccf49cd32a962a4a98c41da756484ded0`.
 - [x] Public direct APK release `android-prototype-122` published after CI run #47739355342 passed: https://github.com/byLAEV/Nonce-Keyboard/releases/tag/android-prototype-122.
 - [x] Direct APK download (raw `.apk`, no Actions artifact ZIP): https://github.com/byLAEV/Nonce-Keyboard/releases/download/android-prototype-122/app-debug.apk; size 860,522 bytes; SHA-256: `4b345d1588ece49d1067b0452a50f8c9a420848953435e96a9360ec0ac07047e`.
-- [ ] Install/run APK on emulator/device and inspect key dimensions, accessibility and Space position.
-- [ ] Implement/test a dedicated semantic input-event adapter; current prototype reports semantic actions in its status label but does not insert text.
-- [ ] Verify session stability and cleanup across Activity lifecycle events.
-- Stage 4 remains incomplete: prototype does not yet insert text into other apps, and it is not an Android IME or Linux backend.
+- [x] PR #15 merged: semantic input adapter and session retention across Activity configuration changes.
+- [x] PR #16 merged: persisted Nonce-enabled preference with safe default OFF and Reset to NORMAL.
+- [x] Project owner confirmed installing and running the prototype.
+- [x] Issue #11 closed after the Stage 4 deliverables were satisfied.
+- Stage 4 is complete as the minimal in-app UI and platform-neutral session layer; system-wide Android IME remains Stage 6.
 
-## Stages 5–11
+## Stage 5 — Local configuration (complete in code)
+- [x] SharedPreferences stores only the Nonce-enabled boolean.
+- [x] Missing preference defaults to OFF.
+- [x] Enable/disable and Reset to NORMAL are implemented.
+- [x] Merged through PR #16; CI passed.
 
-- Stage 5: Local configuration — not started.
-- Stage 6: Android IME — not started.
-- Stage 7: Linux implementation — not started.
+## Stage 6 — Android IME (in progress)
+- [x] Initial Android `InputMethodService` and manifest registration in PR #17.
+- [x] Direct `InputConnection` text and Space insertion; no typed-text buffer or history.
+- [x] Backspace handles selected text and Unicode code points; API 23 fallback avoids splitting surrogate pairs.
+- [x] Enter respects common editor actions (Go/Search/Send/Next/Done/Previous) unless `IME_FLAG_NO_ENTER_ACTION` is set; otherwise inserts newline.
+- [x] Symbols layer and Spanish letter uppercase variants implemented.
+- [x] Fixed invalid `currentInputView` references by retaining the root view.
+- [ ] Updated CI run #48063846665 must complete successfully before PR #17 is merged.
+- [ ] Device installation, IME enablement and real-app tests (text fields, password fields, multiline, selection/cursor, Unicode, process recreation and accessibility).
+- [ ] Publish a Stage 6 APK only after CI passes; mark it as a debug/test build.
+
+## Stage 7 — Linux implementation (next; not started)
+- [ ] Compare X11 and Wayland input integration options and permissions.
+- [ ] Select a minimal UI/input backend and document why.
+- [ ] Preserve the shared Kotlin core; keep Linux-specific input code in an adapter.
+- [ ] Build a minimal installable Linux proof of concept and automate available tests.
+
+## Stages 8–11
+- Stage 8: Termux/LinDesk compatibility — not started.
+- Stage 9: Phase 1 verification and review — not started.
+- Stage 10: Phase 1 release — not started.
 - Stage 8: Termux/LinDesk compatibility — not started.
 - Stage 9: Phase 1 testing and review — not started.
 - Stage 10: Phase 1 release — not started.
