@@ -1,4 +1,5 @@
 # Nonce Keyboard byLAEV
+Just a keyboard to meet the minimum requirements expected of a global decentralized personal identification node network.
 
 **Repository:** byLAEV/Nonce-Keyboard  
 **Author and designer:** LAEV  
