@@ -21,7 +21,7 @@
             </intent-filter>
         </activity>
         <service
-            android:name=".NonceInputMethodService"
+            android:name="bylaev.nonce.app.NonceInputMethodService"
             android:label="Nonce Keyboard"
             android:permission="android.permission.BIND_INPUT_METHOD"
             android:exported="true">
