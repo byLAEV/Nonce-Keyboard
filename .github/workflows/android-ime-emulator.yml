@@ -34,7 +34,7 @@ jobs:
         run: |
           set -euxo pipefail
           curl --fail --location --retry 3 \
-            "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${SOURCE_REF}" \
+            "https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/${SOURCE_REF}" \
             --output source.tar.gz
           tar -xzf source.tar.gz --strip-components=1 -C "${GITHUB_WORKSPACE}"
           test -f gradlew
@@ -119,7 +119,7 @@ jobs:
             root=ET.parse("remote-ime-results/window-before.xml").getroot()
             for node in root.iter("node"):
                 if node.attrib.get("class")=="android.widget.Button" and node.attrib.get("text")=="a":
-                    b=list(map(int,re.findall(r"\\d+",node.attrib["bounds"])))
+                    b=list(map(int,re.findall(r"\d+",node.attrib["bounds"])))
                     print((b[0]+b[2])//2,(b[1]+b[3])//2)
                     break
             PY
